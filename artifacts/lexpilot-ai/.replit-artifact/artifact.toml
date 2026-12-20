@@ -1,0 +1,28 @@
+kind = "web"
+previewPath = "/"
+title = "LexPilot AI"
+description = "An educational prototype for AI-powered legal document analysis: upload text-based PDF contracts, extract and store text page by page, and inspect extracted contract pages before moving on to grounded Q&A."
+version = "1.0.0"
+id = "artifacts/lexpilot-ai"
+router = "path"
+
+[[services]]
+name = "web"
+paths = [ "/" ]
+localPort = 22795
+
+[services.development]
+run = "pnpm --filter @workspace/lexpilot-ai run dev"
+
+[services.production]
+build = [ "pnpm", "--filter", "@workspace/lexpilot-ai", "run", "build" ]
+serve = "static"
+publicDir = "artifacts/lexpilot-ai/dist/public"
+
+[[services.production.rewrites]]
+from = "/*"
+to = "/index.html"
+
+[services.env]
+PORT = "22795"
+BASE_PATH = "/"

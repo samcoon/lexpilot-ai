@@ -178,7 +178,7 @@ function writeContractPdf(contract: FictionalContract, outputDir: string): Promi
     const outPath = path.join(outputDir, contract.filename);
     const doc = new PDFDocument({
       size: "LETTER",
-      margins: { top: 60, bottom: 60, left: 64, right: 64 },
+      margins: { top: 56, bottom: 36, left: 64, right: 64 },
       autoFirstPage: false,
       info: {
         Title: contract.title,
@@ -244,8 +244,9 @@ function writeContractPdf(contract: FictionalContract, outputDir: string): Promi
         .font("Helvetica")
         .fontSize(9)
         .fillColor("#6B7280")
-        .text(`Page ${pageNum} of ${totalPages}`, 64, doc.page.height - 48, {
+        .text(`Page ${pageNum} of ${totalPages}`, 64, doc.page.height - 56, {
           width: doc.page.width - 128,
+          height: 16,
           align: "center",
           lineBreak: false,
         });

@@ -3,13 +3,15 @@ info:
   # Do not change the title, if the title changes, the import paths will be broken
   title: Api
   version: 0.1.0
-  description: API specification
+  description: LexPilot AI API specification
 servers:
   - url: /api
     description: Base API path
 tags:
   - name: health
     description: Health operations
+  - name: documents
+    description: PDF contract ingestion and preview operations
 paths:
   /healthz:
     get:
@@ -24,6 +26,68 @@ paths:
             application/json:
               schema:
                 $ref: "#/components/schemas/HealthStatus"
+  /documents:
+    get:
+      operationId: listDocuments
+      tags: [documents]
+      summary: List ingested documents
+      description: Returns all ready contracts ordered newest first
+      responses:
+        "200":
+          description: List of ready documents
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentListResult"
+  /documents/{id}:
+    get:
+      operationId: getDocument
+      tags: [documents]
+      summary: Get document details and extracted pages
+      description: Returns contract metadata along with every extracted page in original page order.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document with extracted pages
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentDetail"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: deleteDocument
+      tags: [documents]
+      summary: Delete a document and its pages and Q&A history
+      description: Deletes the document record; PostgreSQL cascading foreign keys remove all associated document_pages and qa_messages rows.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DocumentDeleteResult"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
 components:
   schemas:
     HealthStatus:
@@ -33,4 +97,122 @@ components:
           type: string
       required:
         - status
-
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+        code:
+          type: string
+      required:
+        - error
+    DocumentSummary:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        fileSizeBytes:
+          type: integer
+        pageCount:
+          type: integer
+        totalChars:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - title
+        - originalFilename
+        - mimeType
+        - fileSizeBytes
+        - pageCount
+        - totalChars
+        - status
+        - createdAt
+    DocumentListResult:
+      type: object
+      properties:
+        documents:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentSummary"
+        totalDocuments:
+          type: integer
+        totalPages:
+          type: integer
+      required:
+        - documents
+        - totalDocuments
+        - totalPages
+    DocumentPageItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        pageNumber:
+          type: integer
+        content:
+          type: string
+        charCount:
+          type: integer
+      required:
+        - id
+        - pageNumber
+        - content
+        - charCount
+    DocumentDetail:
+      type: object
+      properties:
+        id:
+          type: integer
+        title:
+          type: string
+        originalFilename:
+          type: string
+        mimeType:
+          type: string
+        fileSizeBytes:
+          type: integer
+        pageCount:
+          type: integer
+        totalChars:
+          type: integer
+        status:
+          type: string
+        createdAt:
+          type: string
+          format: date-time
+        pages:
+          type: array
+          items:
+            $ref: "#/components/schemas/DocumentPageItem"
+      required:
+        - id
+        - title
+        - originalFilename
+        - mimeType
+        - fileSizeBytes
+        - pageCount
+        - totalChars
+        - status
+        - createdAt
+        - pages
+    DocumentDeleteResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: integer
+      required:
+        - deleted
+        - id
