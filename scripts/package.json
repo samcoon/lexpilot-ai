@@ -1,0 +1,17 @@
+{
+  "name": "@workspace/scripts",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "hello": "tsx ./src/hello.ts",
+    "generate-sample-contracts": "tsx ./src/generate-sample-contracts.ts",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "devDependencies": {
+    "@types/node": "catalog:",
+    "@types/pdfkit": "^0.17.7",
+    "pdfkit": "^0.21.0",
+    "tsx": "catalog:"
+  }
+}
