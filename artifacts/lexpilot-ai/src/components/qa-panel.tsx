@@ -19,6 +19,9 @@ import {
   RotateCcw,
   FileWarning,
   Info,
+  Copy,
+  Check,
+  ArrowUpRight,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -32,11 +35,33 @@ interface QaPanelProps {
   onSelectCitation: (pageNumber: number, quote: string) => void;
 }
 
-const STARTER_QUESTIONS = [
-  "Who are the parties and what is the effective date?",
-  "What is the governing law and venue or dispute resolution process?",
-  "What are the termination notice periods?",
-];
+const QUESTION_SHORTCUTS = [
+  {
+    label: "Summarize Agreement",
+    prompt:
+      "Provide a concise summary of this agreement, including the parties, effective date, business purpose, and primary terms.",
+  },
+  {
+    label: "Identify Potential Risks",
+    prompt:
+      "Identify potential risks, notable restrictions, penalties, or one-sided terms stated in this agreement.",
+  },
+  {
+    label: "Extract Key Obligations",
+    prompt:
+      "Extract the key obligations and deadlines for each party under this agreement.",
+  },
+  {
+    label: "Review Termination Provisions",
+    prompt:
+      "Review the term, renewal, and termination provisions, including all required notice periods.",
+  },
+  {
+    label: "Review Liability Terms",
+    prompt:
+      "Review the limitation of liability, indirect damages exclusions, liability caps, and indemnification terms in this agreement.",
+  },
+] as const;
 
 function CitationCard({
   citation,
@@ -45,7 +70,8 @@ function CitationCard({
   citation: CitationItem;
   onSelect: (pageNumber: number, quote: string) => void;
 }) {
-  const canJump = typeof citation.pageNumber === "number" && citation.pageNumber > 0;
+  const canJump =
+    typeof citation.pageNumber === "number" && citation.pageNumber > 0;
 
   return (
     <button
@@ -58,49 +84,88 @@ function CitationCard({
       }}
       data-testid={`button-citation-page-${citation.pageNumber ?? "none"}`}
       className={cn(
-        "group w-full rounded-sm border p-2.5 text-left transition-colors",
+        "group w-full rounded-sm border px-2.5 py-1.5 text-left transition-colors",
         citation.verified
-          ? "border-border bg-background/70 hover:border-primary/50 hover:bg-background"
+          ? "border-border bg-background/75 hover:border-primary/50 hover:bg-background"
           : "border-destructive/40 bg-destructive/5 hover:border-destructive/70",
         !canJump && "cursor-default",
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2">
-        <span className="inline-flex items-center gap-1.5 font-mono text-[10px] uppercase tracking-[0.16em] text-accent">
-          <BookMarked className="h-3 w-3" />
-          {canJump ? `Page ${citation.pageNumber}` : "No page cited"}
-        </span>
-        <span
-          className={cn(
-            "inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider",
-            citation.verified
-              ? "bg-primary/10 text-primary"
-              : "bg-destructive/15 text-destructive",
-          )}
-        >
-          {citation.verified ? (
-            <>
-              <CheckCircle2 className="h-3 w-3" /> Text verified
-            </>
-          ) : (
-            <>
-              <XCircle className="h-3 w-3" /> Unverified
-            </>
-          )}
-        </span>
+      <div className="flex items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <span className="inline-flex items-center gap-1 font-mono text-[10px] font-medium uppercase tracking-[0.12em] text-accent">
+            <BookMarked className="h-3 w-3" />
+            {canJump ? `Page ${citation.pageNumber}` : "No page"}
+          </span>
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-sm px-1.5 py-px font-mono text-[9px] uppercase tracking-wider",
+              citation.verified
+                ? "bg-primary/10 text-primary"
+                : "bg-destructive/15 text-destructive",
+            )}
+          >
+            {citation.verified ? (
+              <>
+                <CheckCircle2 className="h-2.5 w-2.5" /> Verified
+              </>
+            ) : (
+              <>
+                <XCircle className="h-2.5 w-2.5" /> Unverified
+              </>
+            )}
+          </span>
+        </div>
+        {canJump && (
+          <span className="inline-flex items-center gap-0.5 font-mono text-[9.5px] text-muted-foreground group-hover:text-primary">
+            View
+            <ArrowUpRight className="h-3 w-3" />
+          </span>
+        )}
       </div>
-      <p className="mt-1.5 font-display text-[13.5px] italic leading-relaxed text-foreground/90">
+
+      <p className="mt-1 font-display text-[13px] italic leading-snug text-foreground/90">
         “{citation.quote}”
       </p>
+
       {citation.verificationNote && !citation.verified && (
-        <p className="mt-1.5 font-mono text-[10px] leading-snug text-destructive">
+        <p className="mt-1 font-mono text-[10px] leading-snug text-destructive">
           {citation.verificationNote}
         </p>
       )}
-      {canJump && (
-        <p className="mt-1 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground group-hover:text-primary">
-          Jump to Page {citation.pageNumber}
-        </p>
+    </button>
+  );
+}
+
+function CopyAnswerButton({ text, messageId }: { text: string; messageId: number }) {
+  const [copied, setCopied] = useState(false);
+
+  async function handleCopy() {
+    try {
+      await navigator.clipboard.writeText(text);
+      setCopied(true);
+      window.setTimeout(() => setCopied(false), 1800);
+    } catch {
+      /* clipboard blocked */
+    }
+  }
+
+  return (
+    <button
+      type="button"
+      onClick={handleCopy}
+      data-testid={`button-copy-answer-${messageId}`}
+      aria-label="Copy answer"
+      className="inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 font-sans text-[11px] font-medium text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
+    >
+      {copied ? (
+        <>
+          <Check className="h-3 w-3 text-primary" /> Copied
+        </>
+      ) : (
+        <>
+          <Copy className="h-3 w-3" /> Copy
+        </>
       )}
     </button>
   );
@@ -112,15 +177,19 @@ function DiagnosticsDrawer({ message }: { message: QaMessageItem }) {
   if (!d) return null;
 
   return (
-    <div className="mt-3 border-t border-dashed border-border pt-2">
+    <div className="mt-2.5 border-t border-dashed border-border pt-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
         data-testid={`button-diagnostics-${message.id}`}
-        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.16em] text-muted-foreground hover:text-foreground"
+        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-muted-foreground hover:text-foreground"
       >
-        {open ? <ChevronDown className="h-3 w-3" /> : <ChevronRight className="h-3 w-3" />}
-        Developer diagnostics · {d.modelUsed} · {(d.latencyMs / 1000).toFixed(2)}s
+        {open ? (
+          <ChevronDown className="h-3 w-3" />
+        ) : (
+          <ChevronRight className="h-3 w-3" />
+        )}
+        Diagnostics · {d.modelUsed} · {(d.latencyMs / 1000).toFixed(2)}s
       </button>
       {open && (
         <div
@@ -147,14 +216,18 @@ function DiagnosticsDrawer({ message }: { message: QaMessageItem }) {
               {formatNum(d.estimatedContextTokens)} tok
             </span>
             <span>Latency</span>
-            <span className="text-right text-foreground">{formatNum(d.latencyMs)} ms</span>
+            <span className="text-right text-foreground">
+              {formatNum(d.latencyMs)} ms
+            </span>
             <span>Citations verified</span>
             <span className="text-right text-foreground">
               {d.verifiedCitationCount} verified / {d.unverifiedCitationCount} unverified
             </span>
             <span>Estimated cost</span>
             <span className="text-right text-foreground">
-              {d.estimatedCostUsd !== null ? `$${d.estimatedCostUsd.toFixed(6)}` : "Not exposed"}
+              {d.estimatedCostUsd !== null
+                ? `$${d.estimatedCostUsd.toFixed(6)}`
+                : "Not exposed"}
             </span>
           </div>
           <p className="border-t border-border pt-1.5 text-[10px] leading-snug text-muted-foreground/90">
@@ -175,13 +248,17 @@ export function QaPanel({
   const [question, setQuestion] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
-  const { data, isLoading, isError, refetch } = useListDocumentMessages(documentId, {
-    query: {
-      enabled: !!documentId,
-      queryKey: getListDocumentMessagesQueryKey(documentId),
+  const { data, isLoading, isError, refetch } = useListDocumentMessages(
+    documentId,
+    {
+      query: {
+        enabled: !!documentId,
+        queryKey: getListDocumentMessagesQueryKey(documentId),
+      },
     },
-  });
+  );
 
   const askMutation = useAskDocumentQuestion();
   const clearMutation = useClearDocumentMessages();
@@ -191,6 +268,12 @@ export function QaPanel({
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: "smooth" });
   }, [messages.length, askMutation.isPending]);
+
+  function populateShortcut(promptText: string) {
+    setQuestion(promptText);
+    setErrorMsg(null);
+    textareaRef.current?.focus();
+  }
 
   function submitQuestion(textToAsk: string) {
     const trimmed = textToAsk.trim();
@@ -233,14 +316,14 @@ export function QaPanel({
   return (
     <section
       aria-label="Contract Q&A"
-      className="flex h-full w-full flex-col border-t border-border bg-card/60 xl:sticky xl:top-0 xl:h-[100dvh] xl:w-[440px] xl:shrink-0 xl:border-l xl:border-t-0"
+      className="flex h-full min-h-0 w-full flex-col bg-card/60 font-sans"
     >
-      <header className="flex items-center justify-between border-b border-border px-5 py-4">
+      <header className="flex shrink-0 items-center justify-between border-b border-border bg-background/85 px-4 py-3 backdrop-blur">
         <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.2em] text-accent">
+          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
             Grounded Analysis
           </p>
-          <h2 className="mt-0.5 truncate font-display text-xl leading-tight">
+          <h2 className="mt-0.5 truncate font-sans text-base font-semibold tracking-tight text-foreground">
             Contract Q&amp;A
           </h2>
         </div>
@@ -252,7 +335,7 @@ export function QaPanel({
             data-testid="button-clear-qa"
             disabled={clearMutation.isPending}
             onClick={handleClearHistory}
-            className="h-8 px-2 font-mono text-[10.5px] uppercase tracking-wider text-muted-foreground hover:text-foreground"
+            className="h-8 px-2 font-sans text-xs font-medium text-muted-foreground hover:text-foreground"
           >
             <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
             Clear
@@ -260,7 +343,7 @@ export function QaPanel({
         )}
       </header>
 
-      <div className="flex-1 overflow-y-auto px-5 py-4">
+      <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
         {isLoading ? (
           <div className="space-y-3">
             <Skeleton className="h-20 w-full bg-muted" />
@@ -282,72 +365,59 @@ export function QaPanel({
             </Button>
           </div>
         ) : messages.length === 0 && !askMutation.isPending ? (
-          <div className="space-y-5 py-4">
-            <div>
-              <p className="font-display text-lg leading-snug text-foreground">
-                Ask about “{documentTitle}”
-              </p>
-              <p className="mt-1.5 text-xs leading-relaxed text-muted-foreground">
-                Every answer is grounded strictly in this contract’s stored pages and paired with verbatim excerpts checked against the original text.
-              </p>
-            </div>
-            <div className="space-y-2">
-              <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-muted-foreground">
-                Sample questions
-              </p>
-              {STARTER_QUESTIONS.map((q) => (
-                <button
-                  key={q}
-                  type="button"
-                  onClick={() => submitQuestion(q)}
-                  className="block w-full rounded-sm border border-border bg-background/80 px-3 py-2 text-left text-xs leading-relaxed text-foreground transition-colors hover:border-primary/50 hover:bg-background"
-                >
-                  {q}
-                </button>
-              ))}
-            </div>
+          <div className="space-y-3 py-4">
+            <p className="font-sans text-base font-semibold leading-snug text-foreground">
+              Ask about “{documentTitle}”
+            </p>
+            <p className="text-xs leading-relaxed text-muted-foreground">
+              Answers are grounded strictly in this contract’s stored pages and paired with verbatim excerpts verified against the source text. Use a shortcut below to pre-fill a question, or type your own.
+            </p>
           </div>
         ) : (
-          <div className="space-y-5">
+          <div className="space-y-4">
             {messages.map((msg) => {
               const unverifiedCount = msg.citations.filter((c) => !c.verified).length;
               const isUnsupported =
                 msg.diagnostics?.hasUnsupportedAnswer ??
-                (msg.answerFound && msg.citations.filter((c) => c.verified).length === 0);
+                (msg.answerFound &&
+                  msg.citations.filter((c) => c.verified).length === 0);
 
               return (
                 <div
                   key={msg.id}
                   data-testid={`card-qa-message-${msg.id}`}
-                  className="rise space-y-2.5"
+                  className="rise space-y-2"
                 >
-                  <div className="rounded-sm bg-primary px-3.5 py-2.5 text-sm text-primary-foreground">
-                    <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-primary-foreground/65">
+                  <div className="rounded-sm bg-primary px-3 py-2 text-[13px] text-primary-foreground">
+                    <p className="font-mono text-[9px] uppercase tracking-[0.16em] text-primary-foreground/65">
                       Question
                     </p>
                     <p className="mt-0.5 leading-relaxed">{msg.question}</p>
                   </div>
 
-                  <div className="rounded-sm border border-card-border bg-card p-3.5 shadow-xs">
+                  <div className="rounded-sm border border-card-border bg-card p-3 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <span className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                        LexPilot Finding
-                      </span>
-                      {!msg.answerFound ? (
-                        <span
-                          data-testid={`badge-not-found-${msg.id}`}
-                          className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-muted-foreground"
-                        >
-                          <Info className="h-3 w-3" /> Not stated in contract
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="font-mono text-[9.5px] uppercase tracking-[0.15em] text-muted-foreground">
+                          LexPilot Finding
                         </span>
-                      ) : isUnsupported ? (
-                        <span
-                          data-testid={`badge-unsupported-${msg.id}`}
-                          className="inline-flex items-center gap-1 rounded-sm bg-destructive/15 px-1.5 py-0.5 font-mono text-[9.5px] uppercase tracking-wider text-destructive"
-                        >
-                          <FileWarning className="h-3 w-3" /> Unsupported answer
-                        </span>
-                      ) : null}
+                        {!msg.answerFound ? (
+                          <span
+                            data-testid={`badge-not-found-${msg.id}`}
+                            className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
+                          >
+                            <Info className="h-2.5 w-2.5" /> Not stated
+                          </span>
+                        ) : isUnsupported ? (
+                          <span
+                            data-testid={`badge-unsupported-${msg.id}`}
+                            className="inline-flex items-center gap-1 rounded-sm bg-destructive/15 px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-destructive"
+                          >
+                            <FileWarning className="h-2.5 w-2.5" /> Unsupported
+                          </span>
+                        ) : null}
+                      </div>
+                      <CopyAnswerButton text={msg.answer} messageId={msg.id} />
                     </div>
 
                     <p
@@ -358,7 +428,7 @@ export function QaPanel({
                     </p>
 
                     {isUnsupported && (
-                      <div className="mt-2.5 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2.5 text-xs text-destructive">
+                      <div className="mt-2 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
                           Warning: This answer could not be backed by any verified verbatim excerpt from the stored contract pages.
@@ -367,7 +437,7 @@ export function QaPanel({
                     )}
 
                     {unverifiedCount > 0 && !isUnsupported && (
-                      <div className="mt-2.5 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2.5 text-xs text-destructive">
+                      <div className="mt-2 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
                           {unverifiedCount} citation{unverifiedCount === 1 ? "" : "s"} failed verbatim text verification and {unverifiedCount === 1 ? "is" : "are"} flagged below.
@@ -376,9 +446,9 @@ export function QaPanel({
                     )}
 
                     {msg.citations.length > 0 && (
-                      <div className="mt-3 space-y-2">
-                        <p className="font-mono text-[9.5px] uppercase tracking-[0.16em] text-muted-foreground">
-                          Supporting Excerpts ({msg.citations.length})
+                      <div className="mt-2.5 space-y-1.5">
+                        <p className="font-mono text-[9px] uppercase tracking-[0.15em] text-muted-foreground">
+                          Citations ({msg.citations.length})
                         </p>
                         {msg.citations.map((cit, idx) => (
                           <CitationCard
@@ -399,7 +469,7 @@ export function QaPanel({
             {askMutation.isPending && (
               <div
                 data-testid="status-qa-loading"
-                className="flex items-center gap-2.5 rounded-sm border border-border bg-card p-3.5 text-xs text-muted-foreground"
+                className="flex items-center gap-2.5 rounded-sm border border-border bg-card p-3 text-xs text-muted-foreground"
               >
                 <Loader2 className="h-4 w-4 animate-spin text-accent" />
                 <span>Analyzing contract pages and verifying citations…</span>
@@ -411,58 +481,75 @@ export function QaPanel({
         )}
       </div>
 
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          submitQuestion(question);
-        }}
-        className="border-t border-border bg-background/80 p-4"
-      >
-        {errorMsg && (
-          <div
-            data-testid="status-qa-error"
-            className="mb-2.5 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2.5 text-xs text-destructive"
-          >
-            <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
-            <span>{errorMsg}</span>
-          </div>
-        )}
-
-        <div className="flex items-end gap-2">
-          <Textarea
-            data-testid="input-qa-question"
-            value={question}
-            onChange={(e) => setQuestion(e.target.value)}
-            onKeyDown={(e) => {
-              if (e.key === "Enter" && !e.shiftKey) {
-                e.preventDefault();
-                submitQuestion(question);
-              }
-            }}
-            placeholder="Ask a question about this contract…"
-            rows={2}
-            disabled={askMutation.isPending}
-            className="min-h-[60px] resize-none bg-card text-sm"
-          />
-          <Button
-            type="submit"
-            data-testid="button-ask-question"
-            disabled={!question.trim() || askMutation.isPending}
-            className="h-[60px] px-4"
-            aria-label="Send question"
-          >
-            {askMutation.isPending ? (
-              <Loader2 className="h-4 w-4 animate-spin" />
-            ) : (
-              <Send className="h-4 w-4" />
-            )}
-          </Button>
+      <div className="shrink-0 border-t border-border bg-background/90 px-4 py-3">
+        <div className="mb-2.5 flex flex-wrap gap-1.5" aria-label="Suggested question shortcuts">
+          {QUESTION_SHORTCUTS.map((s) => (
+            <button
+              key={s.label}
+              type="button"
+              disabled={askMutation.isPending}
+              data-testid={`button-shortcut-${s.label.toLowerCase().replace(/\s+/g, "-")}`}
+              onClick={() => populateShortcut(s.prompt)}
+              className="rounded-sm border border-border bg-card px-2 py-1 font-sans text-[11px] font-medium text-foreground/85 transition-colors hover:border-sidebar-primary hover:bg-secondary hover:text-foreground disabled:opacity-50"
+            >
+              {s.label}
+            </button>
+          ))}
         </div>
 
-        <p className="mt-2 font-mono text-[9.5px] leading-relaxed text-muted-foreground">
-          Scoped to this contract only. Citation checks confirm text presence, not legal accuracy.
-        </p>
-      </form>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            submitQuestion(question);
+          }}
+        >
+          {errorMsg && (
+            <div
+              data-testid="status-qa-error"
+              className="mb-2 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive"
+            >
+              <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
+              <span>{errorMsg}</span>
+            </div>
+          )}
+
+          <div className="flex items-end gap-2">
+            <Textarea
+              ref={textareaRef}
+              data-testid="input-qa-question"
+              value={question}
+              onChange={(e) => setQuestion(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === "Enter" && !e.shiftKey) {
+                  e.preventDefault();
+                  submitQuestion(question);
+                }
+              }}
+              placeholder="Ask a question about this contract…"
+              rows={2}
+              disabled={askMutation.isPending}
+              className="min-h-[56px] max-h-[120px] resize-none bg-card font-sans text-sm"
+            />
+            <Button
+              type="submit"
+              data-testid="button-ask-question"
+              disabled={!question.trim() || askMutation.isPending}
+              className="h-[56px] px-4"
+              aria-label="Send question"
+            >
+              {askMutation.isPending ? (
+                <Loader2 className="h-4 w-4 animate-spin" />
+              ) : (
+                <Send className="h-4 w-4" />
+              )}
+            </Button>
+          </div>
+
+          <p className="mt-1.5 font-sans text-[10.5px] leading-snug text-muted-foreground">
+            Scoped to this contract only. Shortcuts fill the box without sending. Citation checks confirm text presence, not legal accuracy.
+          </p>
+        </form>
+      </div>
     </section>
   );
 }
