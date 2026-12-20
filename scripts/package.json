@@ -7,6 +7,7 @@
     "hello": "tsx ./src/hello.ts",
     "generate-sample-contracts": "tsx ./src/generate-sample-contracts.ts",
     "evaluate-rag": "tsx ./src/evaluate-rag-vs-full.ts",
+    "evaluate-phase6": "tsx ./src/evaluate-phase6-review.ts",
     "typecheck": "tsc -p tsconfig.json --noEmit"
   },
   "dependencies": {
