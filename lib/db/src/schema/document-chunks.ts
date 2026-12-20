@@ -43,6 +43,9 @@ export const documentChunksTable = pgTable(
     embeddingDimensions: integer("embedding_dimensions")
       .notNull()
       .default(DEFAULT_EMBEDDING_DIMENSIONS),
+    chunkConfigVersion: text("chunk_config_version")
+      .notNull()
+      .default("v1-char400-ov60"),
     indexingStatus: text("indexing_status").notNull().default("indexed"),
     createdAt: timestamp("created_at", { withTimezone: true })
       .notNull()

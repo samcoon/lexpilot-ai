@@ -14,6 +14,8 @@ tags:
     description: PDF contract ingestion and preview operations
   - name: qa
     description: Grounded contract Q&A and citation verification operations
+  - name: reviews
+    description: Automated multi-step contract review workflows and playbooks
 paths:
   /healthz:
     get:
@@ -177,6 +179,113 @@ paths:
                 $ref: "#/components/schemas/ErrorResponse"
         "422":
           description: Document exceeds context token limit
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /review-playbooks:
+    get:
+      operationId: listReviewPlaybooks
+      tags: [reviews]
+      summary: List configurable fictional contract review playbooks
+      description: Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+      responses:
+        "200":
+          description: Available playbooks
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ReviewPlaybookListResult"
+  /documents/{id}/reviews:
+    get:
+      operationId: listDocumentReviews
+      tags: [reviews]
+      summary: List saved contract review reports for a document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Saved review reports ordered newest first
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractReviewListResult"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    post:
+      operationId: runDocumentReview
+      tags: [reviews]
+      summary: Run an explicitly user-initiated automated contract review workflow
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: false
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/RunContractReviewInput"
+      responses:
+        "201":
+          description: Review workflow completed and report saved
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ContractReviewItem"
+        "400":
+          description: Invalid review request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "502":
+          description: AI review workflow failed after bounded retries
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /documents/{id}/reviews/{reviewId}:
+    delete:
+      operationId: deleteDocumentReview
+      tags: [reviews]
+      summary: Delete a saved contract review report
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+        - name: reviewId
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Review deleted
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/DeleteReviewResult"
+        "404":
+          description: Review not found
           content:
             application/json:
               schema:
@@ -497,3 +606,307 @@ components:
         - cleared
         - documentId
         - deletedCount
+    PlaybookCriterionItem:
+      type: object
+      properties:
+        id:
+          type: string
+        category:
+          type: string
+          enum:
+            - payment_terms
+            - liability
+            - indemnification
+            - confidentiality
+            - termination
+            - renewal
+            - intellectual_property
+        label:
+          type: string
+        preferredPolicy:
+          type: string
+        priorityRules:
+          type: object
+          properties:
+            high:
+              type: string
+            medium:
+              type: string
+            low:
+              type: string
+            aligned:
+              type: string
+          required:
+            - high
+            - medium
+            - low
+            - aligned
+      required:
+        - id
+        - category
+        - label
+        - preferredPolicy
+        - priorityRules
+    ReviewPlaybookItem:
+      type: object
+      properties:
+        id:
+          type: string
+        name:
+          type: string
+        description:
+          type: string
+        version:
+          type: string
+        criteria:
+          type: array
+          items:
+            $ref: "#/components/schemas/PlaybookCriterionItem"
+      required:
+        - id
+        - name
+        - description
+        - version
+        - criteria
+    ReviewPlaybookListResult:
+      type: object
+      properties:
+        playbooks:
+          type: array
+          items:
+            $ref: "#/components/schemas/ReviewPlaybookItem"
+      required:
+        - playbooks
+    RunContractReviewInput:
+      type: object
+      properties:
+        playbookId:
+          type: string
+        mode:
+          type: string
+          enum: [auto, full_document, rag]
+    ContractReviewFindingItem:
+      type: object
+      properties:
+        criterionId:
+          type: string
+        category:
+          type: string
+          enum:
+            - payment_terms
+            - liability
+            - indemnification
+            - confidentiality
+            - termination
+            - renewal
+            - intellectual_property
+        categoryLabel:
+          type: string
+        preferredPolicy:
+          type: string
+        observedTerms:
+          type: string
+        playbookComparison:
+          type: string
+          enum:
+            - aligned
+            - partial_deviation
+            - material_deviation
+            - ambiguous
+            - conflicting_terms
+            - missing_provision
+            - insufficient_evidence
+        reviewPriority:
+          type: string
+          enum:
+            - high
+            - medium
+            - low
+            - aligned
+            - insufficient_evidence
+        explanation:
+          type: string
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CitationItem"
+        verifiedCitationCount:
+          type: integer
+        unverifiedCitationCount:
+          type: integer
+        hasUnsupportedFinding:
+          type: boolean
+      required:
+        - criterionId
+        - category
+        - categoryLabel
+        - preferredPolicy
+        - observedTerms
+        - playbookComparison
+        - reviewPriority
+        - explanation
+        - citations
+        - verifiedCitationCount
+        - unverifiedCitationCount
+        - hasUnsupportedFinding
+    WorkflowStepDiagnosticItem:
+      type: object
+      properties:
+        stepName:
+          type: string
+        label:
+          type: string
+        status:
+          type: string
+          enum: [completed, failed, skipped]
+        startedAt:
+          type: string
+          format: date-time
+        durationMs:
+          type: integer
+        modelCalls:
+          type: integer
+        retriesUsed:
+          type: integer
+        inputTokens:
+          type: ["integer", "null"]
+        outputTokens:
+          type: ["integer", "null"]
+        summary:
+          type: string
+        error:
+          type: string
+      required:
+        - stepName
+        - label
+        - status
+        - startedAt
+        - durationMs
+        - modelCalls
+        - retriesUsed
+        - inputTokens
+        - outputTokens
+        - summary
+    WorkflowDiagnosticsItem:
+      type: object
+      properties:
+        modelUsed:
+          type: string
+        strategyUsed:
+          type: string
+          enum: [full_document, rag]
+        strategyReason:
+          type: string
+        maxModelCallsAllowed:
+          type: integer
+        maxRetriesAllowed:
+          type: integer
+        totalModelCalls:
+          type: integer
+        totalRetries:
+          type: integer
+        totalInputTokens:
+          type: ["integer", "null"]
+        totalOutputTokens:
+          type: ["integer", "null"]
+        totalTokens:
+          type: ["integer", "null"]
+        totalLatencyMs:
+          type: integer
+        estimatedCostUsd:
+          type: ["number", "null"]
+        costNote:
+          type: string
+        failureReason:
+          type: ["string", "null"]
+        steps:
+          type: array
+          items:
+            $ref: "#/components/schemas/WorkflowStepDiagnosticItem"
+      required:
+        - modelUsed
+        - strategyUsed
+        - strategyReason
+        - maxModelCallsAllowed
+        - maxRetriesAllowed
+        - totalModelCalls
+        - totalRetries
+        - totalInputTokens
+        - totalOutputTokens
+        - totalTokens
+        - totalLatencyMs
+        - estimatedCostUsd
+        - costNote
+        - steps
+    ContractReviewItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        documentId:
+          type: integer
+        playbookId:
+          type: string
+        playbookName:
+          type: string
+        requestedMode:
+          type: string
+          enum: [auto, full_document, rag]
+        strategyUsed:
+          type: string
+          enum: [full_document, rag]
+        status:
+          type: string
+          enum: [running, completed, failed]
+        currentStep:
+          type: string
+        executiveSummary:
+          type: string
+        findings:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractReviewFindingItem"
+        workflowDiagnostics:
+          anyOf:
+            - $ref: "#/components/schemas/WorkflowDiagnosticsItem"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+        completedAt:
+          type: ["string", "null"]
+          format: date-time
+      required:
+        - id
+        - documentId
+        - playbookId
+        - playbookName
+        - requestedMode
+        - strategyUsed
+        - status
+        - currentStep
+        - executiveSummary
+        - findings
+        - createdAt
+    ContractReviewListResult:
+      type: object
+      properties:
+        documentId:
+          type: integer
+        reviews:
+          type: array
+          items:
+            $ref: "#/components/schemas/ContractReviewItem"
+      required:
+        - documentId
+        - reviews
+    DeleteReviewResult:
+      type: object
+      properties:
+        deleted:
+          type: boolean
+        id:
+          type: integer
+      required:
+        - deleted
+        - id

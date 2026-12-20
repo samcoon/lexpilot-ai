@@ -26,6 +26,9 @@ import type {
 
 import type {
   ClearMessagesResult,
+  ContractReviewItem,
+  ContractReviewListResult,
+  DeleteReviewResult,
   DocumentDeleteResult,
   DocumentDetail,
   DocumentListResult,
@@ -33,7 +36,9 @@ import type {
   HealthStatus,
   QaMessageItem,
   QaMessageListResult,
-  QuestionInput
+  QuestionInput,
+  ReviewPlaybookListResult,
+  RunContractReviewInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
@@ -762,5 +767,367 @@ export const useAskDocumentQuestion = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getAskDocumentQuestionMutationOptions(options), queryClient);
+    }
+
+export const getListReviewPlaybooksUrl = () => {
+
+
+
+
+  return `/api/review-playbooks`
+}
+
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export const listReviewPlaybooks = async ( options?: Parameters<typeof customFetch>[1]): Promise<ReviewPlaybookListResult> => {
+
+  return customFetch<ReviewPlaybookListResult>(getListReviewPlaybooksUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListReviewPlaybooksQueryKey = () => {
+    return [
+    `/api/review-playbooks`
+    ] as const;
+    }
+
+
+export const getListReviewPlaybooksQueryOptions = <TData = Awaited<ReturnType<typeof listReviewPlaybooks>>, TError = ErrorType<unknown>>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListReviewPlaybooksQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listReviewPlaybooks>>> = ({ signal }) => listReviewPlaybooks({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListReviewPlaybooksQueryResult = NonNullable<Awaited<ReturnType<typeof listReviewPlaybooks>>>
+export type ListReviewPlaybooksQueryError = ErrorType<unknown>
+
+
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export function useListReviewPlaybooks<TData = Awaited<ReturnType<typeof listReviewPlaybooks>>, TError = ErrorType<unknown>>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewPlaybooks>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewPlaybooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export function useListReviewPlaybooks<TData = Awaited<ReturnType<typeof listReviewPlaybooks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listReviewPlaybooks>>,
+          TError,
+          Awaited<ReturnType<typeof listReviewPlaybooks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export function useListReviewPlaybooks<TData = Awaited<ReturnType<typeof listReviewPlaybooks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export function useListReviewPlaybooks<TData = Awaited<ReturnType<typeof listReviewPlaybooks>>, TError = ErrorType<unknown>>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listReviewPlaybooks>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListReviewPlaybooksQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getListDocumentReviewsUrl = (id: number,) => {
+
+
+
+
+  return `/api/documents/${id}/reviews`
+}
+
+/**
+ * @summary List saved contract review reports for a document
+ */
+export const listDocumentReviews = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ContractReviewListResult> => {
+
+  return customFetch<ContractReviewListResult>(getListDocumentReviewsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDocumentReviewsQueryKey = (id: number,) => {
+    return [
+    `/api/documents/${id}/reviews`
+    ] as const;
+    }
+
+
+export const getListDocumentReviewsQueryOptions = <TData = Awaited<ReturnType<typeof listDocumentReviews>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDocumentReviewsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentReviews>>> = ({ signal }) => listDocumentReviews(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDocumentReviewsQueryResult = NonNullable<Awaited<ReturnType<typeof listDocumentReviews>>>
+export type ListDocumentReviewsQueryError = ErrorType<ErrorResponse>
+
+
+/** @summary List saved contract review reports for a document */
+export function useListDocumentReviews<TData = Awaited<ReturnType<typeof listDocumentReviews>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDocumentReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listDocumentReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List saved contract review reports for a document */
+export function useListDocumentReviews<TData = Awaited<ReturnType<typeof listDocumentReviews>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDocumentReviews>>,
+          TError,
+          Awaited<ReturnType<typeof listDocumentReviews>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List saved contract review reports for a document */
+export function useListDocumentReviews<TData = Awaited<ReturnType<typeof listDocumentReviews>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/** @summary List saved contract review reports for a document */
+export function useListDocumentReviews<TData = Awaited<ReturnType<typeof listDocumentReviews>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentReviews>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDocumentReviewsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getRunDocumentReviewUrl = (id: number,) => {
+
+
+
+
+  return `/api/documents/${id}/reviews`
+}
+
+/**
+ * @summary Run an explicitly user-initiated automated contract review workflow
+ */
+export const runDocumentReview = async (id: number,
+    runContractReviewInput?: RunContractReviewInput, options?: Parameters<typeof customFetch>[1]): Promise<ContractReviewItem> => {
+
+  return customFetch<ContractReviewItem>(getRunDocumentReviewUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(runContractReviewInput)
+  }
+);}
+
+
+
+
+
+export const getRunDocumentReviewMutationKey = () => ['runDocumentReview'] as const;
+
+export const getRunDocumentReviewMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runDocumentReview>>, TError,RunDocumentReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof runDocumentReview>>, TError,RunDocumentReviewMutationVariables, TContext> => {
+
+const mutationKey = getRunDocumentReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof runDocumentReview>>, RunDocumentReviewMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  runDocumentReview(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RunDocumentReviewMutationResult = NonNullable<Awaited<ReturnType<typeof runDocumentReview>>>
+    export type RunDocumentReviewMutationBody = BodyType<RunContractReviewInput> | undefined
+    export type RunDocumentReviewMutationError = ErrorType<ErrorResponse>
+    export type RunDocumentReviewMutationVariables = {id: number;data?: BodyType<RunContractReviewInput>}
+
+    /** @summary Run an explicitly user-initiated automated contract review workflow */
+export const useRunDocumentReview = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof runDocumentReview>>, TError,RunDocumentReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof runDocumentReview>>,
+        TError,
+        RunDocumentReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRunDocumentReviewMutationOptions(options), queryClient);
+    }
+
+export const getDeleteDocumentReviewUrl = (id: number,
+    reviewId: number,) => {
+
+
+
+
+  return `/api/documents/${id}/reviews/${reviewId}`
+}
+
+/**
+ * @summary Delete a saved contract review report
+ */
+export const deleteDocumentReview = async (id: number,
+    reviewId: number, options?: Parameters<typeof customFetch>[1]): Promise<DeleteReviewResult> => {
+
+  return customFetch<DeleteReviewResult>(getDeleteDocumentReviewUrl(id,reviewId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteDocumentReviewMutationKey = () => ['deleteDocumentReview'] as const;
+
+export const getDeleteDocumentReviewMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDocumentReview>>, TError,DeleteDocumentReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteDocumentReview>>, TError,DeleteDocumentReviewMutationVariables, TContext> => {
+
+const mutationKey = getDeleteDocumentReviewMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteDocumentReview>>, DeleteDocumentReviewMutationVariables> = (props) => {
+          const {id,reviewId} = props ?? {};
+
+          return  deleteDocumentReview(id,reviewId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteDocumentReviewMutationResult = NonNullable<Awaited<ReturnType<typeof deleteDocumentReview>>>
+
+    export type DeleteDocumentReviewMutationError = ErrorType<ErrorResponse>
+    export type DeleteDocumentReviewMutationVariables = {id: number;reviewId: number}
+
+    /** @summary Delete a saved contract review report */
+export const useDeleteDocumentReview = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteDocumentReview>>, TError,DeleteDocumentReviewMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteDocumentReview>>,
+        TError,
+        DeleteDocumentReviewMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteDocumentReviewMutationOptions(options), queryClient);
     }
 

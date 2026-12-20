@@ -165,3 +165,218 @@ export interface ClearMessagesResult {
   deletedCount: number;
 }
 
+export type PlaybookCriterionItemCategory = typeof PlaybookCriterionItemCategory[keyof typeof PlaybookCriterionItemCategory];
+
+
+export const PlaybookCriterionItemCategory = {
+  payment_terms: 'payment_terms',
+  liability: 'liability',
+  indemnification: 'indemnification',
+  confidentiality: 'confidentiality',
+  termination: 'termination',
+  renewal: 'renewal',
+  intellectual_property: 'intellectual_property',
+} as const;
+
+export type PlaybookCriterionItemPriorityRules = {
+  high: string;
+  medium: string;
+  low: string;
+  aligned: string;
+};
+
+export interface PlaybookCriterionItem {
+  id: string;
+  category: PlaybookCriterionItemCategory;
+  label: string;
+  preferredPolicy: string;
+  priorityRules: PlaybookCriterionItemPriorityRules;
+}
+
+export interface ReviewPlaybookItem {
+  id: string;
+  name: string;
+  description: string;
+  version: string;
+  criteria: PlaybookCriterionItem[];
+}
+
+export interface ReviewPlaybookListResult {
+  playbooks: ReviewPlaybookItem[];
+}
+
+export type RunContractReviewInputMode = typeof RunContractReviewInputMode[keyof typeof RunContractReviewInputMode];
+
+
+export const RunContractReviewInputMode = {
+  auto: 'auto',
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
+export interface RunContractReviewInput {
+  playbookId?: string;
+  mode?: RunContractReviewInputMode;
+}
+
+export type ContractReviewFindingItemCategory = typeof ContractReviewFindingItemCategory[keyof typeof ContractReviewFindingItemCategory];
+
+
+export const ContractReviewFindingItemCategory = {
+  payment_terms: 'payment_terms',
+  liability: 'liability',
+  indemnification: 'indemnification',
+  confidentiality: 'confidentiality',
+  termination: 'termination',
+  renewal: 'renewal',
+  intellectual_property: 'intellectual_property',
+} as const;
+
+export type ContractReviewFindingItemPlaybookComparison = typeof ContractReviewFindingItemPlaybookComparison[keyof typeof ContractReviewFindingItemPlaybookComparison];
+
+
+export const ContractReviewFindingItemPlaybookComparison = {
+  aligned: 'aligned',
+  partial_deviation: 'partial_deviation',
+  material_deviation: 'material_deviation',
+  ambiguous: 'ambiguous',
+  conflicting_terms: 'conflicting_terms',
+  missing_provision: 'missing_provision',
+  insufficient_evidence: 'insufficient_evidence',
+} as const;
+
+export type ContractReviewFindingItemReviewPriority = typeof ContractReviewFindingItemReviewPriority[keyof typeof ContractReviewFindingItemReviewPriority];
+
+
+export const ContractReviewFindingItemReviewPriority = {
+  high: 'high',
+  medium: 'medium',
+  low: 'low',
+  aligned: 'aligned',
+  insufficient_evidence: 'insufficient_evidence',
+} as const;
+
+export interface ContractReviewFindingItem {
+  criterionId: string;
+  category: ContractReviewFindingItemCategory;
+  categoryLabel: string;
+  preferredPolicy: string;
+  observedTerms: string;
+  playbookComparison: ContractReviewFindingItemPlaybookComparison;
+  reviewPriority: ContractReviewFindingItemReviewPriority;
+  explanation: string;
+  citations: CitationItem[];
+  verifiedCitationCount: number;
+  unverifiedCitationCount: number;
+  hasUnsupportedFinding: boolean;
+}
+
+export type WorkflowStepDiagnosticItemStatus = typeof WorkflowStepDiagnosticItemStatus[keyof typeof WorkflowStepDiagnosticItemStatus];
+
+
+export const WorkflowStepDiagnosticItemStatus = {
+  completed: 'completed',
+  failed: 'failed',
+  skipped: 'skipped',
+} as const;
+
+export interface WorkflowStepDiagnosticItem {
+  stepName: string;
+  label: string;
+  status: WorkflowStepDiagnosticItemStatus;
+  startedAt: string;
+  durationMs: number;
+  modelCalls: number;
+  retriesUsed: number;
+  /** @nullable */
+  inputTokens: number | null;
+  /** @nullable */
+  outputTokens: number | null;
+  summary: string;
+  error?: string;
+}
+
+export type WorkflowDiagnosticsItemStrategyUsed = typeof WorkflowDiagnosticsItemStrategyUsed[keyof typeof WorkflowDiagnosticsItemStrategyUsed];
+
+
+export const WorkflowDiagnosticsItemStrategyUsed = {
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
+export interface WorkflowDiagnosticsItem {
+  modelUsed: string;
+  strategyUsed: WorkflowDiagnosticsItemStrategyUsed;
+  strategyReason: string;
+  maxModelCallsAllowed: number;
+  maxRetriesAllowed: number;
+  totalModelCalls: number;
+  totalRetries: number;
+  /** @nullable */
+  totalInputTokens: number | null;
+  /** @nullable */
+  totalOutputTokens: number | null;
+  /** @nullable */
+  totalTokens: number | null;
+  totalLatencyMs: number;
+  /** @nullable */
+  estimatedCostUsd: number | null;
+  costNote: string;
+  /** @nullable */
+  failureReason?: string | null;
+  steps: WorkflowStepDiagnosticItem[];
+}
+
+export type ContractReviewItemRequestedMode = typeof ContractReviewItemRequestedMode[keyof typeof ContractReviewItemRequestedMode];
+
+
+export const ContractReviewItemRequestedMode = {
+  auto: 'auto',
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
+export type ContractReviewItemStrategyUsed = typeof ContractReviewItemStrategyUsed[keyof typeof ContractReviewItemStrategyUsed];
+
+
+export const ContractReviewItemStrategyUsed = {
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
+export type ContractReviewItemStatus = typeof ContractReviewItemStatus[keyof typeof ContractReviewItemStatus];
+
+
+export const ContractReviewItemStatus = {
+  running: 'running',
+  completed: 'completed',
+  failed: 'failed',
+} as const;
+
+export interface ContractReviewItem {
+  id: number;
+  documentId: number;
+  playbookId: string;
+  playbookName: string;
+  requestedMode: ContractReviewItemRequestedMode;
+  strategyUsed: ContractReviewItemStrategyUsed;
+  status: ContractReviewItemStatus;
+  currentStep: string;
+  executiveSummary: string;
+  findings: ContractReviewFindingItem[];
+  workflowDiagnostics?: WorkflowDiagnosticsItem | null;
+  createdAt: string;
+  /** @nullable */
+  completedAt?: string | null;
+}
+
+export interface ContractReviewListResult {
+  documentId: number;
+  reviews: ContractReviewItem[];
+}
+
+export interface DeleteReviewResult {
+  deleted: boolean;
+  id: number;
+}
+

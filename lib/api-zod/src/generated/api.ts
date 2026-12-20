@@ -222,3 +222,191 @@ export const AskDocumentQuestionResponse = zod.object({
 })
 
 
+/**
+ * Returns available educational review playbooks and their criteria, preferred policies, and priority rules.
+ * @summary List configurable fictional contract review playbooks
+ */
+export const ListReviewPlaybooksResponse = zod.object({
+  "playbooks": zod.array(zod.object({
+  "id": zod.string(),
+  "name": zod.string(),
+  "description": zod.string(),
+  "version": zod.string(),
+  "criteria": zod.array(zod.object({
+  "id": zod.string(),
+  "category": zod.enum(['payment_terms', 'liability', 'indemnification', 'confidentiality', 'termination', 'renewal', 'intellectual_property']),
+  "label": zod.string(),
+  "preferredPolicy": zod.string(),
+  "priorityRules": zod.object({
+  "high": zod.string(),
+  "medium": zod.string(),
+  "low": zod.string(),
+  "aligned": zod.string()
+})
+}))
+}))
+})
+
+
+/**
+ * @summary List saved contract review reports for a document
+ */
+export const ListDocumentReviewsParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListDocumentReviewsResponse = zod.object({
+  "documentId": zod.int(),
+  "reviews": zod.array(zod.object({
+  "id": zod.int(),
+  "documentId": zod.int(),
+  "playbookId": zod.string(),
+  "playbookName": zod.string(),
+  "requestedMode": zod.enum(['auto', 'full_document', 'rag']),
+  "strategyUsed": zod.enum(['full_document', 'rag']),
+  "status": zod.enum(['running', 'completed', 'failed']),
+  "currentStep": zod.string(),
+  "executiveSummary": zod.string(),
+  "findings": zod.array(zod.object({
+  "criterionId": zod.string(),
+  "category": zod.enum(['payment_terms', 'liability', 'indemnification', 'confidentiality', 'termination', 'renewal', 'intellectual_property']),
+  "categoryLabel": zod.string(),
+  "preferredPolicy": zod.string(),
+  "observedTerms": zod.string(),
+  "playbookComparison": zod.enum(['aligned', 'partial_deviation', 'material_deviation', 'ambiguous', 'conflicting_terms', 'missing_provision', 'insufficient_evidence']),
+  "reviewPriority": zod.enum(['high', 'medium', 'low', 'aligned', 'insufficient_evidence']),
+  "explanation": zod.string(),
+  "citations": zod.array(zod.object({
+  "quote": zod.string(),
+  "pageNumber": zod.int().nullable(),
+  "verified": zod.boolean(),
+  "verificationNote": zod.string().optional()
+})),
+  "verifiedCitationCount": zod.int(),
+  "unverifiedCitationCount": zod.int(),
+  "hasUnsupportedFinding": zod.boolean()
+})),
+  "workflowDiagnostics": zod.union([zod.object({
+  "modelUsed": zod.string(),
+  "strategyUsed": zod.enum(['full_document', 'rag']),
+  "strategyReason": zod.string(),
+  "maxModelCallsAllowed": zod.int(),
+  "maxRetriesAllowed": zod.int(),
+  "totalModelCalls": zod.int(),
+  "totalRetries": zod.int(),
+  "totalInputTokens": zod.int().nullable(),
+  "totalOutputTokens": zod.int().nullable(),
+  "totalTokens": zod.int().nullable(),
+  "totalLatencyMs": zod.int(),
+  "estimatedCostUsd": zod.number().nullable(),
+  "costNote": zod.string(),
+  "failureReason": zod.string().nullish(),
+  "steps": zod.array(zod.object({
+  "stepName": zod.string(),
+  "label": zod.string(),
+  "status": zod.enum(['completed', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.int(),
+  "modelCalls": zod.int(),
+  "retriesUsed": zod.int(),
+  "inputTokens": zod.int().nullable(),
+  "outputTokens": zod.int().nullable(),
+  "summary": zod.string(),
+  "error": zod.string().optional()
+}))
+}),zod.null()]).optional(),
+  "createdAt": zod.coerce.date(),
+  "completedAt": zod.coerce.date().nullish()
+}))
+})
+
+
+/**
+ * @summary Run an explicitly user-initiated automated contract review workflow
+ */
+export const RunDocumentReviewParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const RunDocumentReviewBody = zod.object({
+  "playbookId": zod.string().optional(),
+  "mode": zod.enum(['auto', 'full_document', 'rag']).optional()
+})
+
+export const RunDocumentReviewResponse = zod.object({
+  "id": zod.int(),
+  "documentId": zod.int(),
+  "playbookId": zod.string(),
+  "playbookName": zod.string(),
+  "requestedMode": zod.enum(['auto', 'full_document', 'rag']),
+  "strategyUsed": zod.enum(['full_document', 'rag']),
+  "status": zod.enum(['running', 'completed', 'failed']),
+  "currentStep": zod.string(),
+  "executiveSummary": zod.string(),
+  "findings": zod.array(zod.object({
+  "criterionId": zod.string(),
+  "category": zod.enum(['payment_terms', 'liability', 'indemnification', 'confidentiality', 'termination', 'renewal', 'intellectual_property']),
+  "categoryLabel": zod.string(),
+  "preferredPolicy": zod.string(),
+  "observedTerms": zod.string(),
+  "playbookComparison": zod.enum(['aligned', 'partial_deviation', 'material_deviation', 'ambiguous', 'conflicting_terms', 'missing_provision', 'insufficient_evidence']),
+  "reviewPriority": zod.enum(['high', 'medium', 'low', 'aligned', 'insufficient_evidence']),
+  "explanation": zod.string(),
+  "citations": zod.array(zod.object({
+  "quote": zod.string(),
+  "pageNumber": zod.int().nullable(),
+  "verified": zod.boolean(),
+  "verificationNote": zod.string().optional()
+})),
+  "verifiedCitationCount": zod.int(),
+  "unverifiedCitationCount": zod.int(),
+  "hasUnsupportedFinding": zod.boolean()
+})),
+  "workflowDiagnostics": zod.union([zod.object({
+  "modelUsed": zod.string(),
+  "strategyUsed": zod.enum(['full_document', 'rag']),
+  "strategyReason": zod.string(),
+  "maxModelCallsAllowed": zod.int(),
+  "maxRetriesAllowed": zod.int(),
+  "totalModelCalls": zod.int(),
+  "totalRetries": zod.int(),
+  "totalInputTokens": zod.int().nullable(),
+  "totalOutputTokens": zod.int().nullable(),
+  "totalTokens": zod.int().nullable(),
+  "totalLatencyMs": zod.int(),
+  "estimatedCostUsd": zod.number().nullable(),
+  "costNote": zod.string(),
+  "failureReason": zod.string().nullish(),
+  "steps": zod.array(zod.object({
+  "stepName": zod.string(),
+  "label": zod.string(),
+  "status": zod.enum(['completed', 'failed', 'skipped']),
+  "startedAt": zod.coerce.date(),
+  "durationMs": zod.int(),
+  "modelCalls": zod.int(),
+  "retriesUsed": zod.int(),
+  "inputTokens": zod.int().nullable(),
+  "outputTokens": zod.int().nullable(),
+  "summary": zod.string(),
+  "error": zod.string().optional()
+}))
+}),zod.null()]).optional(),
+  "createdAt": zod.coerce.date(),
+  "completedAt": zod.coerce.date().nullish()
+})
+
+
+/**
+ * @summary Delete a saved contract review report
+ */
+export const DeleteDocumentReviewParams = zod.object({
+  "id": zod.coerce.number().int(),
+  "reviewId": zod.coerce.number().int()
+})
+
+export const DeleteDocumentReviewResponse = zod.object({
+  "deleted": zod.boolean(),
+  "id": zod.int()
+})
+
+

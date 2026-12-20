@@ -6,6 +6,7 @@ import {
   useDeleteDocument,
   getGetDocumentQueryKey,
   getListDocumentMessagesQueryKey,
+  getListDocumentReviewsQueryKey,
 } from "@workspace/api-client-react";
 import type { DocumentSummary } from "@workspace/api-client-react";
 import {
@@ -18,6 +19,7 @@ import {
   FileText,
   ArrowRight,
   MessageSquareText,
+  ClipboardCheck,
 } from "lucide-react";
 import {
   AlertDialog,
@@ -43,6 +45,7 @@ import {
   type CitationJumpTarget,
 } from "@/components/document-viewer";
 import { QaPanel } from "@/components/qa-panel";
+import { ContractReviewPanel } from "@/components/contract-review-panel";
 import { formatBytes, formatNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -72,7 +75,8 @@ export default function Workspace() {
   const [citationJump, setCitationJump] = useState<CitationJumpTarget | null>(null);
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [uploadOpen, setUploadOpen] = useState(false);
-  const [mobileTab, setMobileTab] = useState<"reader" | "qa">("reader");
+  const [workspaceMode, setWorkspaceMode] = useState<"qa" | "review">("qa");
+  const [mobileTab, setMobileTab] = useState<"reader" | "qa" | "review">("reader");
 
   const docs = data?.documents ?? [];
   const selectedDoc = docs.find((d) => d.id === selectedId) ?? null;
@@ -107,6 +111,9 @@ export default function Workspace() {
           qc.removeQueries({ queryKey: getGetDocumentQueryKey(target.id) });
           qc.removeQueries({
             queryKey: getListDocumentMessagesQueryKey(target.id),
+          });
+          qc.removeQueries({
+            queryKey: getListDocumentReviewsQueryKey(target.id),
           });
           qc.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
           if (selectedId === target.id) {
@@ -205,7 +212,7 @@ export default function Workspace() {
           </div>
         ) : (
           <>
-            <div className="shrink-0 px-4 pt-3.5">
+            <div className="shrink-0 px-4 pt-3.5 space-y-2.5">
               <Button
                 type="button"
                 data-testid="button-open-upload"
@@ -215,6 +222,46 @@ export default function Workspace() {
                 <FileUp className="mr-2 h-3.5 w-3.5" />
                 Upload Contract
               </Button>
+
+              <nav
+                aria-label="Workspace navigation"
+                className="grid grid-cols-2 gap-1 rounded-sm border border-sidebar-border bg-sidebar-accent/40 p-0.5"
+              >
+                <button
+                  type="button"
+                  data-testid="nav-workspace-qa"
+                  onClick={() => {
+                    setWorkspaceMode("qa");
+                    if (!isDesktopSplit && selectedId) setMobileTab("qa");
+                  }}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                    workspaceMode === "qa"
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                      : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+                  )}
+                >
+                  <MessageSquareText className="h-3.5 w-3.5" />
+                  Q&amp;A
+                </button>
+                <button
+                  type="button"
+                  data-testid="nav-workspace-review"
+                  onClick={() => {
+                    setWorkspaceMode("review");
+                    if (!isDesktopSplit && selectedId) setMobileTab("review");
+                  }}
+                  className={cn(
+                    "inline-flex items-center justify-center gap-1.5 rounded-sm px-2 py-1.5 font-sans text-[11px] font-medium transition-colors",
+                    workspaceMode === "review"
+                      ? "bg-sidebar-primary text-sidebar-primary-foreground"
+                      : "text-sidebar-foreground/75 hover:text-sidebar-foreground",
+                  )}
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5" />
+                  Contract Review
+                </button>
+              </nav>
             </div>
 
             <div className="mt-3.5 grid shrink-0 grid-cols-2 border-y border-sidebar-border">
@@ -351,17 +398,26 @@ export default function Workspace() {
                 className="bg-border transition-colors hover:bg-sidebar-primary/60"
               />
               <ResizablePanel defaultSize={42} minSize={28} className="min-h-0">
-                <QaPanel
-                  key={`qa-${selectedId}`}
-                  documentId={selectedId}
-                  documentTitle={selectedDoc.title}
-                  onSelectCitation={handleSelectCitation}
-                />
+                {workspaceMode === "review" ? (
+                  <ContractReviewPanel
+                    key={`review-${selectedId}`}
+                    documentId={selectedId}
+                    documentTitle={selectedDoc.title}
+                    onSelectCitation={handleSelectCitation}
+                  />
+                ) : (
+                  <QaPanel
+                    key={`qa-${selectedId}`}
+                    documentId={selectedId}
+                    documentTitle={selectedDoc.title}
+                    onSelectCitation={handleSelectCitation}
+                  />
+                )}
               </ResizablePanel>
             </ResizablePanelGroup>
           ) : (
             <div className="flex h-full min-h-0 flex-col">
-              <div className="flex shrink-0 border-b border-border bg-background px-4 py-2 gap-2">
+              <div className="flex shrink-0 border-b border-border bg-background px-4 py-2 gap-1.5">
                 <button
                   type="button"
                   onClick={() => setMobileTab("reader")}
@@ -372,11 +428,14 @@ export default function Workspace() {
                       : "bg-secondary/60 text-foreground",
                   )}
                 >
-                  <BookOpen className="h-3.5 w-3.5" /> Contract Reader
+                  <BookOpen className="h-3.5 w-3.5" /> Reader
                 </button>
                 <button
                   type="button"
-                  onClick={() => setMobileTab("qa")}
+                  onClick={() => {
+                    setWorkspaceMode("qa");
+                    setMobileTab("qa");
+                  }}
                   className={cn(
                     "inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm py-1.5 text-xs font-medium transition-colors",
                     mobileTab === "qa"
@@ -384,7 +443,22 @@ export default function Workspace() {
                       : "bg-secondary/60 text-foreground",
                   )}
                 >
-                  <MessageSquareText className="h-3.5 w-3.5" /> Contract Q&amp;A
+                  <MessageSquareText className="h-3.5 w-3.5" /> Q&amp;A
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setWorkspaceMode("review");
+                    setMobileTab("review");
+                  }}
+                  className={cn(
+                    "inline-flex flex-1 items-center justify-center gap-1.5 rounded-sm py-1.5 text-xs font-medium transition-colors",
+                    mobileTab === "review"
+                      ? "bg-primary text-primary-foreground"
+                      : "bg-secondary/60 text-foreground",
+                  )}
+                >
+                  <ClipboardCheck className="h-3.5 w-3.5" /> Review
                 </button>
               </div>
               <div className="min-h-0 flex-1 overflow-hidden">
@@ -394,6 +468,13 @@ export default function Workspace() {
                     id={selectedId}
                     citationJump={citationJump}
                     onDelete={() => setPendingDelete(selectedDoc)}
+                  />
+                ) : mobileTab === "review" ? (
+                  <ContractReviewPanel
+                    key={`review-${selectedId}`}
+                    documentId={selectedId}
+                    documentTitle={selectedDoc.title}
+                    onSelectCitation={handleSelectCitation}
                   />
                 ) : (
                   <QaPanel
