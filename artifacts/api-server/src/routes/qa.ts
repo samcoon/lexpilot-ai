@@ -92,12 +92,17 @@ router.post("/documents/:id/ask", async (req, res) => {
     const result = await askQuestionAboutDocument(
       parsedParams.data.id,
       parsedBody.data.question,
+      {
+        mode: parsedBody.data.mode,
+        topK: parsedBody.data.topK,
+      },
     );
 
     req.log.info(
       {
         documentId: result.documentId,
         messageId: result.id,
+        mode: result.diagnostics.mode,
         modelUsed: result.modelUsed,
         answerFound: result.answerFound,
         verifiedCitations: result.diagnostics.verifiedCitationCount,

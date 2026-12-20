@@ -102,6 +102,9 @@ async function buildAll() {
       "electron",
       "pdfjs-dist",
       "pdfjs-dist/*",
+      "@huggingface/transformers",
+      "onnxruntime-common",
+      "onnxruntime-web",
     ],
     sourcemap: "linked",
     plugins: [

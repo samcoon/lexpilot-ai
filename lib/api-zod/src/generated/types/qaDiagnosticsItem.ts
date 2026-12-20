@@ -5,8 +5,11 @@
  * LexPilot AI API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { QaDiagnosticsItemMode } from './qaDiagnosticsItemMode';
+import type { RetrievalDiagnosticsItem } from './retrievalDiagnosticsItem';
 
 export interface QaDiagnosticsItem {
+  mode?: QaDiagnosticsItemMode;
   modelUsed: string;
   /** @nullable */
   inputTokens: number | null;
@@ -22,4 +25,5 @@ export interface QaDiagnosticsItem {
   /** @nullable */
   estimatedCostUsd: number | null;
   costNote: string;
+  retrieval?: RetrievalDiagnosticsItem | null;
 }

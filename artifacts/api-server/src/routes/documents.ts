@@ -15,6 +15,7 @@ import {
   PdfValidationError,
   validatePdfBuffer,
 } from "../services/pdf-extractor";
+import { indexDocumentChunks } from "../services/indexing-service";
 
 const router: IRouter = Router();
 
@@ -212,6 +213,16 @@ router.post("/documents/upload", async (req, res) => {
       },
       "PDF contract ingested successfully",
     );
+
+    // Step 5: Automatically index chunks & pgvector embeddings for RAG mode.
+    try {
+      await indexDocumentChunks(readyDoc.id);
+    } catch (indexErr) {
+      req.log.error(
+        { err: indexErr, documentId: readyDoc.id },
+        "Automatic RAG chunk indexing failed after upload; Full Document mode remains available",
+      );
+    }
 
     res.status(201).json({
       id: readyDoc.id,

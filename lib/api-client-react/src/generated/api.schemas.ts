@@ -57,12 +57,26 @@ export interface DocumentDeleteResult {
   id: number;
 }
 
+export type QuestionInputMode = typeof QuestionInputMode[keyof typeof QuestionInputMode];
+
+
+export const QuestionInputMode = {
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
 export interface QuestionInput {
   /**
      * @minLength 1
      * @maxLength 2000
      */
   question: string;
+  mode?: QuestionInputMode;
+  /**
+     * @minimum 1
+     * @maximum 15
+     */
+  topK?: number;
 }
 
 export interface CitationItem {
@@ -73,7 +87,43 @@ export interface CitationItem {
   verificationNote?: string;
 }
 
+export interface RetrievedChunkItem {
+  chunkId: number;
+  chunkKey: string;
+  pageNumber: number;
+  chunkIndex: number;
+  similarityScore: number;
+  estimatedTokens: number;
+  excerpt: string;
+}
+
+export type RetrievalDiagnosticsItemSimilarityMetric = typeof RetrievalDiagnosticsItemSimilarityMetric[keyof typeof RetrievalDiagnosticsItemSimilarityMetric];
+
+
+export const RetrievalDiagnosticsItemSimilarityMetric = {
+  cosine: 'cosine',
+} as const;
+
+export interface RetrievalDiagnosticsItem {
+  embeddingModel: string;
+  embeddingDimensions: number;
+  similarityMetric: RetrievalDiagnosticsItemSimilarityMetric;
+  topKRequested: number;
+  chunksRetrievedCount: number;
+  retrievalLatencyMs: number;
+  retrievedChunks: RetrievedChunkItem[];
+}
+
+export type QaDiagnosticsItemMode = typeof QaDiagnosticsItemMode[keyof typeof QaDiagnosticsItemMode];
+
+
+export const QaDiagnosticsItemMode = {
+  full_document: 'full_document',
+  rag: 'rag',
+} as const;
+
 export interface QaDiagnosticsItem {
+  mode?: QaDiagnosticsItemMode;
   modelUsed: string;
   /** @nullable */
   inputTokens: number | null;
@@ -89,6 +139,7 @@ export interface QaDiagnosticsItem {
   /** @nullable */
   estimatedCostUsd: number | null;
   costNote: string;
+  retrieval?: RetrievalDiagnosticsItem | null;
 }
 
 export interface QaMessageItem {

@@ -5,6 +5,7 @@
  * LexPilot AI API specification
  * OpenAPI spec version: 0.1.0
  */
+import type { QuestionInputMode } from './questionInputMode';
 
 export interface QuestionInput {
   /**
@@ -12,4 +13,10 @@ export interface QuestionInput {
      * @maxLength 2000
      */
   question: string;
+  mode?: QuestionInputMode;
+  /**
+     * @minimum 1
+     * @maximum 15
+     */
+  topK?: number;
 }

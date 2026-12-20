@@ -103,6 +103,7 @@ export const ListDocumentMessagesResponse = zod.object({
 })),
   "modelUsed": zod.string(),
   "diagnostics": zod.union([zod.object({
+  "mode": zod.enum(['full_document', 'rag']).optional(),
   "modelUsed": zod.string(),
   "inputTokens": zod.int().nullable(),
   "outputTokens": zod.int().nullable(),
@@ -113,7 +114,24 @@ export const ListDocumentMessagesResponse = zod.object({
   "unverifiedCitationCount": zod.int(),
   "hasUnsupportedAnswer": zod.boolean(),
   "estimatedCostUsd": zod.number().nullable(),
-  "costNote": zod.string()
+  "costNote": zod.string(),
+  "retrieval": zod.union([zod.object({
+  "embeddingModel": zod.string(),
+  "embeddingDimensions": zod.int(),
+  "similarityMetric": zod.enum(['cosine']),
+  "topKRequested": zod.int(),
+  "chunksRetrievedCount": zod.int(),
+  "retrievalLatencyMs": zod.int(),
+  "retrievedChunks": zod.array(zod.object({
+  "chunkId": zod.int(),
+  "chunkKey": zod.string(),
+  "pageNumber": zod.int(),
+  "chunkIndex": zod.int(),
+  "similarityScore": zod.number(),
+  "estimatedTokens": zod.int(),
+  "excerpt": zod.string()
+}))
+}),zod.null()]).optional()
 }),zod.null()]).optional(),
   "createdAt": zod.coerce.date()
 }))
@@ -145,10 +163,15 @@ export const AskDocumentQuestionParams = zod.object({
 export const askDocumentQuestionBodyQuestionMin = 1;
 export const askDocumentQuestionBodyQuestionMax = 2000;
 
+export const askDocumentQuestionBodyTopKMin = 1;
+export const askDocumentQuestionBodyTopKMax = 15;
+
 
 
 export const AskDocumentQuestionBody = zod.object({
-  "question": zod.string().min(askDocumentQuestionBodyQuestionMin).max(askDocumentQuestionBodyQuestionMax)
+  "question": zod.string().min(askDocumentQuestionBodyQuestionMin).max(askDocumentQuestionBodyQuestionMax),
+  "mode": zod.enum(['full_document', 'rag']).optional(),
+  "topK": zod.int().min(askDocumentQuestionBodyTopKMin).max(askDocumentQuestionBodyTopKMax).optional()
 })
 
 export const AskDocumentQuestionResponse = zod.object({
@@ -165,6 +188,7 @@ export const AskDocumentQuestionResponse = zod.object({
 })),
   "modelUsed": zod.string(),
   "diagnostics": zod.union([zod.object({
+  "mode": zod.enum(['full_document', 'rag']).optional(),
   "modelUsed": zod.string(),
   "inputTokens": zod.int().nullable(),
   "outputTokens": zod.int().nullable(),
@@ -175,7 +199,24 @@ export const AskDocumentQuestionResponse = zod.object({
   "unverifiedCitationCount": zod.int(),
   "hasUnsupportedAnswer": zod.boolean(),
   "estimatedCostUsd": zod.number().nullable(),
-  "costNote": zod.string()
+  "costNote": zod.string(),
+  "retrieval": zod.union([zod.object({
+  "embeddingModel": zod.string(),
+  "embeddingDimensions": zod.int(),
+  "similarityMetric": zod.enum(['cosine']),
+  "topKRequested": zod.int(),
+  "chunksRetrievedCount": zod.int(),
+  "retrievalLatencyMs": zod.int(),
+  "retrievedChunks": zod.array(zod.object({
+  "chunkId": zod.int(),
+  "chunkKey": zod.string(),
+  "pageNumber": zod.int(),
+  "chunkIndex": zod.int(),
+  "similarityScore": zod.number(),
+  "estimatedTokens": zod.int(),
+  "excerpt": zod.string()
+}))
+}),zod.null()]).optional()
 }),zod.null()]).optional(),
   "createdAt": zod.coerce.date()
 })

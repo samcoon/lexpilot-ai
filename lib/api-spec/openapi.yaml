@@ -316,6 +316,13 @@ components:
           type: string
           minLength: 1
           maxLength: 2000
+        mode:
+          type: string
+          enum: [full_document, rag]
+        topK:
+          type: integer
+          minimum: 1
+          maximum: 15
       required:
         - question
     CitationItem:
@@ -333,9 +340,65 @@ components:
         - quote
         - pageNumber
         - verified
+    RetrievedChunkItem:
+      type: object
+      properties:
+        chunkId:
+          type: integer
+        chunkKey:
+          type: string
+        pageNumber:
+          type: integer
+        chunkIndex:
+          type: integer
+        similarityScore:
+          type: number
+        estimatedTokens:
+          type: integer
+        excerpt:
+          type: string
+      required:
+        - chunkId
+        - chunkKey
+        - pageNumber
+        - chunkIndex
+        - similarityScore
+        - estimatedTokens
+        - excerpt
+    RetrievalDiagnosticsItem:
+      type: object
+      properties:
+        embeddingModel:
+          type: string
+        embeddingDimensions:
+          type: integer
+        similarityMetric:
+          type: string
+          enum: [cosine]
+        topKRequested:
+          type: integer
+        chunksRetrievedCount:
+          type: integer
+        retrievalLatencyMs:
+          type: integer
+        retrievedChunks:
+          type: array
+          items:
+            $ref: "#/components/schemas/RetrievedChunkItem"
+      required:
+        - embeddingModel
+        - embeddingDimensions
+        - similarityMetric
+        - topKRequested
+        - chunksRetrievedCount
+        - retrievalLatencyMs
+        - retrievedChunks
     QaDiagnosticsItem:
       type: object
       properties:
+        mode:
+          type: string
+          enum: [full_document, rag]
         modelUsed:
           type: string
         inputTokens:
@@ -358,6 +421,10 @@ components:
           type: ["number", "null"]
         costNote:
           type: string
+        retrieval:
+          anyOf:
+            - $ref: "#/components/schemas/RetrievalDiagnosticsItem"
+            - type: "null"
       required:
         - modelUsed
         - inputTokens

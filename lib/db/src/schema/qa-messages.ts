@@ -24,11 +24,35 @@ export interface CitationRecord {
   verificationNote?: string;
 }
 
+export interface RetrievedChunkDiagnostic {
+  chunkId: number;
+  chunkKey: string;
+  pageNumber: number;
+  chunkIndex: number;
+  similarityScore: number;
+  estimatedTokens: number;
+  excerpt: string;
+}
+
+export interface RetrievalDiagnostics {
+  embeddingModel: string;
+  embeddingDimensions: number;
+  similarityMetric: "cosine";
+  topKRequested: number;
+  chunksRetrievedCount: number;
+  retrievalLatencyMs: number;
+  retrievedChunks: RetrievedChunkDiagnostic[];
+}
+
+export type QaMode = "full_document" | "rag";
+
 /**
  * Developer diagnostics captured per Q&A turn so token usage, latency,
- * citation verification counts, and billing transparency are always inspectable.
+ * citation verification counts, retrieval metadata, and billing transparency
+ * are always inspectable.
  */
 export interface QaDiagnostics {
+  mode?: QaMode;
   modelUsed: string;
   inputTokens: number | null;
   outputTokens: number | null;
@@ -40,6 +64,7 @@ export interface QaDiagnostics {
   hasUnsupportedAnswer: boolean;
   estimatedCostUsd: number | null;
   costNote: string;
+  retrieval?: RetrievalDiagnostics | null;
 }
 
 /**

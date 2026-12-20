@@ -6,7 +6,11 @@ import {
   useAskDocumentQuestion,
   useClearDocumentMessages,
 } from "@workspace/api-client-react";
-import type { QaMessageItem, CitationItem } from "@workspace/api-client-react";
+import type {
+  QaMessageItem,
+  CitationItem,
+  QuestionInputMode,
+} from "@workspace/api-client-react";
 import {
   Send,
   Loader2,
@@ -22,6 +26,7 @@ import {
   Copy,
   Check,
   ArrowUpRight,
+  Layers,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
@@ -137,7 +142,13 @@ function CitationCard({
   );
 }
 
-function CopyAnswerButton({ text, messageId }: { text: string; messageId: number }) {
+function CopyAnswerButton({
+  text,
+  messageId,
+}: {
+  text: string;
+  messageId: number;
+}) {
   const [copied, setCopied] = useState(false);
 
   async function handleCopy() {
@@ -171,13 +182,97 @@ function CopyAnswerButton({ text, messageId }: { text: string; messageId: number
   );
 }
 
+function RetrievalInspectorDrawer({
+  message,
+  onSelectChunk,
+}: {
+  message: QaMessageItem;
+  onSelectChunk: (pageNumber: number, excerpt: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const retrieval = message.diagnostics?.retrieval;
+  if (!retrieval) return null;
+
+  return (
+    <div className="mt-2.5 border-t border-dashed border-border pt-2">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        data-testid={`button-retrieval-inspector-${message.id}`}
+        className="inline-flex items-center gap-1 font-mono text-[10px] uppercase tracking-[0.12em] text-accent hover:text-foreground"
+      >
+        {open ? (
+          <ChevronDown className="h-3 w-3" />
+        ) : (
+          <ChevronRight className="h-3 w-3" />
+        )}
+        <Layers className="h-3 w-3" />
+        Retrieval Inspector · {retrieval.chunksRetrievedCount} chunks ·{" "}
+        {retrieval.retrievalLatencyMs} ms
+      </button>
+
+      {open && (
+        <div
+          data-testid={`panel-retrieval-inspector-${message.id}`}
+          className="mt-2 space-y-2 rounded-sm border border-border bg-background/85 p-2.5"
+        >
+          <div className="grid grid-cols-2 gap-x-3 gap-y-1 font-mono text-[10px] text-muted-foreground">
+            <span>Embedding model</span>
+            <span className="truncate text-right text-foreground">
+              {retrieval.embeddingModel}
+            </span>
+            <span>Vector space</span>
+            <span className="text-right text-foreground">
+              {retrieval.embeddingDimensions}d · {retrieval.similarityMetric}
+            </span>
+            <span>Top-K retrieved</span>
+            <span className="text-right text-foreground">
+              {retrieval.chunksRetrievedCount} / {retrieval.topKRequested}
+            </span>
+            <span>Retrieval latency</span>
+            <span className="text-right text-foreground">
+              {formatNum(retrieval.retrievalLatencyMs)} ms
+            </span>
+          </div>
+
+          <div className="space-y-1.5 border-t border-border pt-2">
+            {retrieval.retrievedChunks.map((chunk, idx) => (
+              <button
+                key={chunk.chunkId}
+                type="button"
+                onClick={() =>
+                  onSelectChunk(chunk.pageNumber, chunk.excerpt.slice(0, 120))
+                }
+                className="w-full rounded-sm border border-border/80 bg-card/80 p-2 text-left transition-colors hover:border-primary/50 hover:bg-card"
+              >
+                <div className="flex flex-wrap items-center justify-between gap-2 font-mono text-[9.5px]">
+                  <span className="text-accent">
+                    #{idx + 1} · Page {chunk.pageNumber} · {chunk.chunkKey}
+                  </span>
+                  <span className="text-foreground">
+                    sim {chunk.similarityScore.toFixed(3)} · ~
+                    {chunk.estimatedTokens} tok
+                  </span>
+                </div>
+                <p className="mt-1 line-clamp-3 font-sans text-[11px] leading-snug text-muted-foreground">
+                  {chunk.excerpt}
+                </p>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function DiagnosticsDrawer({ message }: { message: QaMessageItem }) {
   const [open, setOpen] = useState(false);
   const d = message.diagnostics;
   if (!d) return null;
 
   return (
-    <div className="mt-2.5 border-t border-dashed border-border pt-2">
+    <div className="mt-2 border-t border-dashed border-border pt-2">
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
@@ -197,6 +292,10 @@ function DiagnosticsDrawer({ message }: { message: QaMessageItem }) {
           className="mt-2 space-y-1.5 rounded-sm border border-border bg-background/80 p-2.5 font-mono text-[10.5px] text-muted-foreground"
         >
           <div className="grid grid-cols-2 gap-x-3 gap-y-1">
+            <span>Mode</span>
+            <span className="text-right text-foreground">
+              {d.mode === "rag" ? "RAG (Semantic Top-K)" : "Full Document"}
+            </span>
             <span>Model</span>
             <span className="text-right text-foreground">{d.modelUsed}</span>
             <span>Input tokens</span>
@@ -211,17 +310,18 @@ function DiagnosticsDrawer({ message }: { message: QaMessageItem }) {
             <span className="text-right text-foreground">
               {d.totalTokens !== null ? formatNum(d.totalTokens) : "n/a"}
             </span>
-            <span>Doc context (est.)</span>
+            <span>Context sent (est.)</span>
             <span className="text-right text-foreground">
               {formatNum(d.estimatedContextTokens)} tok
             </span>
-            <span>Latency</span>
+            <span>LLM latency</span>
             <span className="text-right text-foreground">
               {formatNum(d.latencyMs)} ms
             </span>
             <span>Citations verified</span>
             <span className="text-right text-foreground">
-              {d.verifiedCitationCount} verified / {d.unverifiedCitationCount} unverified
+              {d.verifiedCitationCount} verified / {d.unverifiedCitationCount}{" "}
+              unverified
             </span>
             <span>Estimated cost</span>
             <span className="text-right text-foreground">
@@ -246,6 +346,7 @@ export function QaPanel({
 }: QaPanelProps) {
   const qc = useQueryClient();
   const [question, setQuestion] = useState("");
+  const [mode, setMode] = useState<QuestionInputMode>("full_document");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const bottomRef = useRef<HTMLDivElement | null>(null);
   const textareaRef = useRef<HTMLTextAreaElement | null>(null);
@@ -280,7 +381,7 @@ export function QaPanel({
     if (!trimmed || askMutation.isPending) return;
     setErrorMsg(null);
     askMutation.mutate(
-      { id: documentId, data: { question: trimmed } },
+      { id: documentId, data: { question: trimmed, mode } },
       {
         onSuccess: () => {
           setQuestion("");
@@ -318,29 +419,67 @@ export function QaPanel({
       aria-label="Contract Q&A"
       className="flex h-full min-h-0 w-full flex-col bg-card/60 font-sans"
     >
-      <header className="flex shrink-0 items-center justify-between border-b border-border bg-background/85 px-4 py-3 backdrop-blur">
-        <div className="min-w-0">
-          <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
-            Grounded Analysis
-          </p>
-          <h2 className="mt-0.5 truncate font-sans text-base font-semibold tracking-tight text-foreground">
-            Contract Q&amp;A
-          </h2>
+      <header className="shrink-0 border-b border-border bg-background/85 px-4 py-3 backdrop-blur">
+        <div className="flex items-center justify-between gap-2">
+          <div className="min-w-0">
+            <p className="font-mono text-[10px] uppercase tracking-[0.18em] text-accent">
+              Grounded Analysis
+            </p>
+            <h2 className="mt-0.5 truncate font-sans text-base font-semibold tracking-tight text-foreground">
+              Contract Q&amp;A
+            </h2>
+          </div>
+
+          <div className="flex items-center gap-2">
+            <div
+              role="group"
+              aria-label="Analysis mode"
+              className="inline-flex rounded-sm border border-border bg-card p-0.5"
+            >
+              <button
+                type="button"
+                data-testid="button-mode-full"
+                onClick={() => setMode("full_document")}
+                className={cn(
+                  "rounded-sm px-2 py-1 font-sans text-[11px] font-medium transition-colors",
+                  mode === "full_document"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                Full Document
+              </button>
+              <button
+                type="button"
+                data-testid="button-mode-rag"
+                onClick={() => setMode("rag")}
+                className={cn(
+                  "rounded-sm px-2 py-1 font-sans text-[11px] font-medium transition-colors",
+                  mode === "rag"
+                    ? "bg-primary text-primary-foreground"
+                    : "text-muted-foreground hover:text-foreground",
+                )}
+              >
+                RAG
+              </button>
+            </div>
+
+            {messages.length > 0 && (
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                data-testid="button-clear-qa"
+                disabled={clearMutation.isPending}
+                onClick={handleClearHistory}
+                className="h-7 px-2 font-sans text-xs font-medium text-muted-foreground hover:text-foreground"
+              >
+                <RotateCcw className="h-3.5 w-3.5" />
+                <span className="sr-only sm:not-sr-only sm:ml-1">Clear</span>
+              </Button>
+            )}
+          </div>
         </div>
-        {messages.length > 0 && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            data-testid="button-clear-qa"
-            disabled={clearMutation.isPending}
-            onClick={handleClearHistory}
-            className="h-8 px-2 font-sans text-xs font-medium text-muted-foreground hover:text-foreground"
-          >
-            <RotateCcw className="mr-1.5 h-3.5 w-3.5" />
-            Clear
-          </Button>
-        )}
       </header>
 
       <div className="min-h-0 flex-1 overflow-y-auto px-4 py-4">
@@ -370,17 +509,22 @@ export function QaPanel({
               Ask about “{documentTitle}”
             </p>
             <p className="text-xs leading-relaxed text-muted-foreground">
-              Answers are grounded strictly in this contract’s stored pages and paired with verbatim excerpts verified against the source text. Use a shortcut below to pre-fill a question, or type your own.
+              {mode === "rag"
+                ? "RAG mode embeds your question locally, retrieves the top 5 semantically similar chunks from pgvector, and verifies every citation against the original contract pages."
+                : "Full Document mode sends all extracted pages of this contract and verifies every citation verbatim against the stored pages."}
             </p>
           </div>
         ) : (
           <div className="space-y-4">
             {messages.map((msg) => {
-              const unverifiedCount = msg.citations.filter((c) => !c.verified).length;
+              const unverifiedCount = msg.citations.filter(
+                (c) => !c.verified,
+              ).length;
               const isUnsupported =
                 msg.diagnostics?.hasUnsupportedAnswer ??
                 (msg.answerFound &&
                   msg.citations.filter((c) => c.verified).length === 0);
+              const msgMode = msg.diagnostics?.mode ?? "full_document";
 
               return (
                 <div
@@ -397,16 +541,31 @@ export function QaPanel({
 
                   <div className="rounded-sm border border-card-border bg-card p-3 shadow-xs">
                     <div className="flex flex-wrap items-center justify-between gap-2">
-                      <div className="flex flex-wrap items-center gap-2">
-                        <span className="font-mono text-[9.5px] uppercase tracking-[0.15em] text-muted-foreground">
+                      <div className="flex flex-wrap items-center gap-1.5">
+                        <span className="font-mono text-[9.5px] uppercase tracking-[0.14em] text-muted-foreground">
                           LexPilot Finding
+                        </span>
+                        <span
+                          className={cn(
+                            "rounded-sm px-1.5 py-px font-mono text-[9px] uppercase tracking-wider",
+                            msgMode === "rag"
+                              ? "bg-accent/15 text-accent"
+                              : "bg-secondary text-muted-foreground",
+                          )}
+                        >
+                          {msgMode === "rag"
+                            ? `RAG · Top ${msg.diagnostics?.retrieval?.chunksRetrievedCount ?? 5}`
+                            : "Full Doc"}
                         </span>
                         {!msg.answerFound ? (
                           <span
                             data-testid={`badge-not-found-${msg.id}`}
                             className="inline-flex items-center gap-1 rounded-sm bg-muted px-1.5 py-0.5 font-mono text-[9px] uppercase tracking-wider text-muted-foreground"
                           >
-                            <Info className="h-2.5 w-2.5" /> Not stated
+                            <Info className="h-2.5 w-2.5" />{" "}
+                            {msgMode === "rag"
+                              ? "Insufficient excerpts"
+                              : "Not stated"}
                           </span>
                         ) : isUnsupported ? (
                           <span
@@ -431,7 +590,9 @@ export function QaPanel({
                       <div className="mt-2 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
-                          Warning: This answer could not be backed by any verified verbatim excerpt from the stored contract pages.
+                          Warning: This answer could not be backed by any
+                          verified verbatim excerpt from the stored contract
+                          pages.
                         </span>
                       </div>
                     )}
@@ -440,7 +601,10 @@ export function QaPanel({
                       <div className="mt-2 flex items-start gap-2 rounded-sm border border-destructive/40 bg-destructive/5 p-2 text-xs text-destructive">
                         <AlertTriangle className="mt-0.5 h-3.5 w-3.5 shrink-0" />
                         <span>
-                          {unverifiedCount} citation{unverifiedCount === 1 ? "" : "s"} failed verbatim text verification and {unverifiedCount === 1 ? "is" : "are"} flagged below.
+                          {unverifiedCount} citation
+                          {unverifiedCount === 1 ? "" : "s"} failed verbatim
+                          text verification and{" "}
+                          {unverifiedCount === 1 ? "is" : "are"} flagged below.
                         </span>
                       </div>
                     )}
@@ -460,6 +624,10 @@ export function QaPanel({
                       </div>
                     )}
 
+                    <RetrievalInspectorDrawer
+                      message={msg}
+                      onSelectChunk={onSelectCitation}
+                    />
                     <DiagnosticsDrawer message={msg} />
                   </div>
                 </div>
@@ -472,7 +640,11 @@ export function QaPanel({
                 className="flex items-center gap-2.5 rounded-sm border border-border bg-card p-3 text-xs text-muted-foreground"
               >
                 <Loader2 className="h-4 w-4 animate-spin text-accent" />
-                <span>Analyzing contract pages and verifying citations…</span>
+                <span>
+                  {mode === "rag"
+                    ? "Retrieving semantic chunks and verifying citations…"
+                    : "Analyzing full contract pages and verifying citations…"}
+                </span>
               </div>
             )}
 
@@ -482,7 +654,10 @@ export function QaPanel({
       </div>
 
       <div className="shrink-0 border-t border-border bg-background/90 px-4 py-3">
-        <div className="mb-2.5 flex flex-wrap gap-1.5" aria-label="Suggested question shortcuts">
+        <div
+          className="mb-2.5 flex flex-wrap gap-1.5"
+          aria-label="Suggested question shortcuts"
+        >
           {QUESTION_SHORTCUTS.map((s) => (
             <button
               key={s.label}
@@ -525,7 +700,11 @@ export function QaPanel({
                   submitQuestion(question);
                 }
               }}
-              placeholder="Ask a question about this contract…"
+              placeholder={
+                mode === "rag"
+                  ? "Ask a question (RAG semantic retrieval)…"
+                  : "Ask a question (Full Document mode)…"
+              }
               rows={2}
               disabled={askMutation.isPending}
               className="min-h-[56px] max-h-[120px] resize-none bg-card font-sans text-sm"
