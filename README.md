@@ -26,6 +26,28 @@ LexPilot explores how a purpose-built application can combine language models wi
 | Contract review | Run a structured, playbook-based review with findings, priorities, evidence, and persisted workflow diagnostics. Final validation remains pending. |
 | Observability | Inspect token usage, retrieval results, response latency, and workflow diagnostics. |
 
+## Product walkthrough
+
+The screenshots below show LexPilot running against fictional sample contracts.
+
+### 1. Document workspace
+
+Upload and organize PDF contracts, inspect extracted page counts, and choose between Q&A and contract review.
+
+![LexPilot document library and upload workspace](docs/screenshots/01-document-workspace.webp)
+
+### 2. Grounded contract Q&A
+
+Ask multi-part questions while viewing the selected document side by side. The mode selector in the upper-right switches between Full Document and RAG. This captured answer uses Full Document mode.
+
+![LexPilot contract viewer and multi-part question with model answer](docs/screenshots/02-contract-qa.webp)
+
+### 3. Verified source citations
+
+Scrolling below the same answer reveals five text-verified citations with page references and links back to the source. Each verification confirms that the quote appears on the cited page, not that the legal interpretation is correct.
+
+![LexPilot showing five text-verified citations and response diagnostics](docs/screenshots/03-verified-citations.webp)
+
 ## Architecture
 
 ```mermaid
