@@ -57,3 +57,60 @@ export interface DocumentDeleteResult {
   id: number;
 }
 
+export interface QuestionInput {
+  /**
+     * @minLength 1
+     * @maxLength 2000
+     */
+  question: string;
+}
+
+export interface CitationItem {
+  quote: string;
+  /** @nullable */
+  pageNumber: number | null;
+  verified: boolean;
+  verificationNote?: string;
+}
+
+export interface QaDiagnosticsItem {
+  modelUsed: string;
+  /** @nullable */
+  inputTokens: number | null;
+  /** @nullable */
+  outputTokens: number | null;
+  /** @nullable */
+  totalTokens: number | null;
+  estimatedContextTokens: number;
+  latencyMs: number;
+  verifiedCitationCount: number;
+  unverifiedCitationCount: number;
+  hasUnsupportedAnswer: boolean;
+  /** @nullable */
+  estimatedCostUsd: number | null;
+  costNote: string;
+}
+
+export interface QaMessageItem {
+  id: number;
+  documentId: number;
+  question: string;
+  answer: string;
+  answerFound: boolean;
+  citations: CitationItem[];
+  modelUsed: string;
+  diagnostics?: QaDiagnosticsItem | null;
+  createdAt: string;
+}
+
+export interface QaMessageListResult {
+  documentId: number;
+  messages: QaMessageItem[];
+}
+
+export interface ClearMessagesResult {
+  cleared: boolean;
+  documentId: number;
+  deletedCount: number;
+}
+

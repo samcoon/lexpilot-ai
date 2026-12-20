@@ -12,6 +12,8 @@ tags:
     description: Health operations
   - name: documents
     description: PDF contract ingestion and preview operations
+  - name: qa
+    description: Grounded contract Q&A and citation verification operations
 paths:
   /healthz:
     get:
@@ -84,6 +86,97 @@ paths:
                 $ref: "#/components/schemas/DocumentDeleteResult"
         "404":
           description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /documents/{id}/messages:
+    get:
+      operationId: listDocumentMessages
+      tags: [qa]
+      summary: List Q&A conversation history for a single document
+      description: Returns all saved Q&A exchanges for the selected contract in chronological order.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: Document Q&A history
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QaMessageListResult"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+    delete:
+      operationId: clearDocumentMessages
+      tags: [qa]
+      summary: Clear Q&A conversation history for a single document
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        "200":
+          description: History cleared
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ClearMessagesResult"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+  /documents/{id}/ask:
+    post:
+      operationId: askDocumentQuestion
+      tags: [qa]
+      summary: Ask a grounded natural-language question about a contract
+      description: Sends page-labeled document text and contract-scoped follow-up history to OpenAI, verifies citations against stored pages, saves the turn in qa_messages, and returns the answer with diagnostics.
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: "#/components/schemas/QuestionInput"
+      responses:
+        "201":
+          description: Grounded answer generated and verified
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/QaMessageItem"
+        "400":
+          description: Invalid question or request
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "404":
+          description: Document not found
+          content:
+            application/json:
+              schema:
+                $ref: "#/components/schemas/ErrorResponse"
+        "422":
+          description: Document exceeds context token limit
           content:
             application/json:
               schema:
@@ -216,3 +309,124 @@ components:
       required:
         - deleted
         - id
+    QuestionInput:
+      type: object
+      properties:
+        question:
+          type: string
+          minLength: 1
+          maxLength: 2000
+      required:
+        - question
+    CitationItem:
+      type: object
+      properties:
+        quote:
+          type: string
+        pageNumber:
+          type: ["integer", "null"]
+        verified:
+          type: boolean
+        verificationNote:
+          type: string
+      required:
+        - quote
+        - pageNumber
+        - verified
+    QaDiagnosticsItem:
+      type: object
+      properties:
+        modelUsed:
+          type: string
+        inputTokens:
+          type: ["integer", "null"]
+        outputTokens:
+          type: ["integer", "null"]
+        totalTokens:
+          type: ["integer", "null"]
+        estimatedContextTokens:
+          type: integer
+        latencyMs:
+          type: integer
+        verifiedCitationCount:
+          type: integer
+        unverifiedCitationCount:
+          type: integer
+        hasUnsupportedAnswer:
+          type: boolean
+        estimatedCostUsd:
+          type: ["number", "null"]
+        costNote:
+          type: string
+      required:
+        - modelUsed
+        - inputTokens
+        - outputTokens
+        - totalTokens
+        - estimatedContextTokens
+        - latencyMs
+        - verifiedCitationCount
+        - unverifiedCitationCount
+        - hasUnsupportedAnswer
+        - estimatedCostUsd
+        - costNote
+    QaMessageItem:
+      type: object
+      properties:
+        id:
+          type: integer
+        documentId:
+          type: integer
+        question:
+          type: string
+        answer:
+          type: string
+        answerFound:
+          type: boolean
+        citations:
+          type: array
+          items:
+            $ref: "#/components/schemas/CitationItem"
+        modelUsed:
+          type: string
+        diagnostics:
+          anyOf:
+            - $ref: "#/components/schemas/QaDiagnosticsItem"
+            - type: "null"
+        createdAt:
+          type: string
+          format: date-time
+      required:
+        - id
+        - documentId
+        - question
+        - answer
+        - answerFound
+        - citations
+        - modelUsed
+        - createdAt
+    QaMessageListResult:
+      type: object
+      properties:
+        documentId:
+          type: integer
+        messages:
+          type: array
+          items:
+            $ref: "#/components/schemas/QaMessageItem"
+      required:
+        - documentId
+        - messages
+    ClearMessagesResult:
+      type: object
+      properties:
+        cleared:
+          type: boolean
+        documentId:
+          type: integer
+        deletedCount:
+          type: integer
+      required:
+        - cleared
+        - documentId
+        - deletedCount

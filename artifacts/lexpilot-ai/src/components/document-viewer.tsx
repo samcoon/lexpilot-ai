@@ -1,16 +1,35 @@
-import { useMemo, useState, type ReactNode } from "react";
+import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useGetDocument, getGetDocumentQueryKey } from "@workspace/api-client-react";
 import type { DocumentPageItem } from "@workspace/api-client-react";
-import { Search, Trash2, AlertTriangle, RotateCw, X } from "lucide-react";
+import { Search, Trash2, AlertTriangle, RotateCw, X, BookMarked } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Skeleton } from "@/components/ui/skeleton";
 import { formatBytes, formatDate, formatNum, escapeRegExp } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
-function highlight(text: string, q: string): ReactNode {
+export interface CitationJumpTarget {
+  pageNumber: number;
+  quote?: string;
+  nonce: number;
+}
+
+/**
+ * Highlights literal matches in page text. For cited quotes that may span a
+ * PDF line break, whitespace in the quote matches any whitespace run in the
+ * source page so verbatim excerpts highlight cleanly.
+ */
+function highlight(text: string, q: string, flexibleWhitespace = false): ReactNode {
   if (!q) return text;
-  const parts = text.split(new RegExp(`(${escapeRegExp(q)})`, "gi"));
+  const pattern = flexibleWhitespace
+    ? q
+        .trim()
+        .split(/\s+/)
+        .map((token) => escapeRegExp(token))
+        .join("\\s+")
+    : escapeRegExp(q);
+  if (!pattern) return text;
+  const parts = text.split(new RegExp(`(${pattern})`, "gi"));
   return parts.map((p, i) => (i % 2 === 1 ? <mark key={i} className="hit">{p}</mark> : p));
 }
 
@@ -19,7 +38,20 @@ function countHits(text: string, q: string): number {
   return (text.match(new RegExp(escapeRegExp(q), "gi")) ?? []).length;
 }
 
-function PageSheet({ page, total, query }: { page: DocumentPageItem; total: number; query: string }) {
+function PageSheet({
+  page,
+  total,
+  query,
+  citedQuote,
+}: {
+  page: DocumentPageItem;
+  total: number;
+  query: string;
+  citedQuote: string | null;
+}) {
+  const activeHighlight = query || citedQuote || "";
+  const isCitationHighlight = !query && !!citedQuote;
+
   return (
     <article data-testid={`card-page-${page.pageNumber}`} className="page-sheet rise rounded-sm border border-card-border">
       <header className="flex items-center justify-between border-b border-dashed border-border px-6 py-2.5">
@@ -33,7 +65,7 @@ function PageSheet({ page, total, query }: { page: DocumentPageItem; total: numb
       <div className="px-6 py-6 sm:px-10 sm:py-8">
         {page.content.trim() ? (
           <p className="whitespace-pre-wrap font-display text-[16.5px] leading-[1.75] text-card-foreground">
-            {highlight(page.content, query)}
+            {highlight(page.content, activeHighlight, isCitationHighlight)}
           </p>
         ) : (
           <p className="font-display italic text-muted-foreground">No extractable text on this page.</p>
@@ -44,13 +76,38 @@ function PageSheet({ page, total, query }: { page: DocumentPageItem; total: numb
   );
 }
 
-export function DocumentViewer({ id, onDelete }: { id: number; onDelete: () => void }) {
+export function DocumentViewer({
+  id,
+  onDelete,
+  citationJump,
+}: {
+  id: number;
+  onDelete: () => void;
+  citationJump?: CitationJumpTarget | null;
+}) {
   const { data: doc, isLoading, isError, error, refetch } = useGetDocument(id, {
     query: { enabled: !!id, queryKey: getGetDocumentQueryKey(id) },
   });
   const [page, setPage] = useState<number | "all">("all");
   const [query, setQuery] = useState("");
+  const [citedFocus, setCitedFocus] = useState<{ pageNumber: number; quote: string } | null>(null);
+  const contentTopRef = useRef<HTMLDivElement | null>(null);
   const q = query.trim();
+
+  useEffect(() => {
+    if (!citationJump) return;
+    setPage(citationJump.pageNumber);
+    if (citationJump.quote) {
+      setQuery("");
+      setCitedFocus({
+        pageNumber: citationJump.pageNumber,
+        quote: citationJump.quote,
+      });
+    } else {
+      setCitedFocus(null);
+    }
+    contentTopRef.current?.scrollIntoView({ behavior: "smooth", block: "start" });
+  }, [citationJump]);
 
   const hits = useMemo(() => {
     const m = new Map<number, number>();
@@ -91,7 +148,8 @@ export function DocumentViewer({ id, onDelete }: { id: number; onDelete: () => v
   const visible = q && page === "all" ? shown.filter((p) => (hits.get(p.pageNumber) ?? 0) > 0) : shown;
 
   return (
-    <div className="flex h-full flex-col">
+    <div className="flex h-full min-w-0 flex-1 flex-col">
+      <div ref={contentTopRef} />
       <div className="sticky top-0 z-10 border-b border-border bg-background/90 backdrop-blur">
         <div className="mx-auto max-w-4xl px-5 pt-6 sm:px-8">
           <div className="flex flex-wrap items-start justify-between gap-4">
@@ -117,7 +175,10 @@ export function DocumentViewer({ id, onDelete }: { id: number; onDelete: () => v
               <Input
                 data-testid="input-search-pages"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e) => {
+                  setQuery(e.target.value);
+                  if (e.target.value.trim()) setCitedFocus(null);
+                }}
                 placeholder="Search this contract"
                 className="h-9 bg-card pl-8 pr-8"
               />
@@ -130,6 +191,20 @@ export function DocumentViewer({ id, onDelete }: { id: number; onDelete: () => v
             {q && (
               <span className="font-mono text-[11px] text-muted-foreground" data-testid="text-search-hits">
                 {totalHits} match{totalHits === 1 ? "" : "es"} across {Array.from(hits.values()).filter((n) => n > 0).length} page(s)
+              </span>
+            )}
+            {citedFocus && !q && (
+              <span className="inline-flex items-center gap-1.5 rounded-sm border border-accent/30 bg-accent/10 px-2.5 py-1 font-mono text-[10.5px] text-accent">
+                <BookMarked className="h-3 w-3" />
+                Highlighting cited excerpt on Page {citedFocus.pageNumber}
+                <button
+                  type="button"
+                  onClick={() => setCitedFocus(null)}
+                  className="ml-1 hover:text-foreground"
+                  aria-label="Clear citation highlight"
+                >
+                  <X className="h-3 w-3" />
+                </button>
               </span>
             )}
           </div>
@@ -171,7 +246,19 @@ export function DocumentViewer({ id, onDelete }: { id: number; onDelete: () => v
             <p className="mt-2 text-sm text-muted-foreground">Search is literal and case-insensitive. Try a shorter phrase.</p>
           </div>
         ) : (
-          visible.map((p) => <PageSheet key={p.id} page={p} total={doc.pageCount} query={q} />)
+          visible.map((p) => (
+            <PageSheet
+              key={p.id}
+              page={p}
+              total={doc.pageCount}
+              query={q}
+              citedQuote={
+                citedFocus && citedFocus.pageNumber === p.pageNumber
+                  ? citedFocus.quote
+                  : null
+              }
+            />
+          ))
         )}
       </div>
     </div>

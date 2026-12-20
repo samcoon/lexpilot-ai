@@ -5,6 +5,7 @@ import {
   getListDocumentsQueryKey,
   useDeleteDocument,
   getGetDocumentQueryKey,
+  getListDocumentMessagesQueryKey,
 } from "@workspace/api-client-react";
 import type { DocumentSummary } from "@workspace/api-client-react";
 import { Scale, RotateCw, BookOpen } from "lucide-react";
@@ -15,7 +16,8 @@ import {
 import { Skeleton } from "@/components/ui/skeleton";
 import { useToast } from "@/hooks/use-toast";
 import { UploadPanel } from "@/components/upload-panel";
-import { DocumentViewer } from "@/components/document-viewer";
+import { DocumentViewer, type CitationJumpTarget } from "@/components/document-viewer";
+import { QaPanel } from "@/components/qa-panel";
 import { formatBytes, formatNum } from "@/lib/format";
 import { cn } from "@/lib/utils";
 
@@ -26,12 +28,22 @@ export default function Workspace() {
   const deleteDocument = useDeleteDocument();
   const [selectedId, setSelectedId] = useState<number | null>(null);
   const [pendingDelete, setPendingDelete] = useState<DocumentSummary | null>(null);
+  const [citationJump, setCitationJump] = useState<CitationJumpTarget | null>(null);
 
   const docs = data?.documents ?? [];
+  const selectedDoc = docs.find((d) => d.id === selectedId) ?? null;
 
   useEffect(() => {
-    if (selectedId && data && !data.documents.some((d) => d.id === selectedId)) setSelectedId(null);
+    if (selectedId && data && !data.documents.some((d) => d.id === selectedId)) {
+      setSelectedId(null);
+      setCitationJump(null);
+    }
   }, [data, selectedId]);
+
+  function selectDocument(id: number) {
+    setSelectedId(id);
+    setCitationJump(null);
+  }
 
   function confirmDelete() {
     if (!pendingDelete) return;
@@ -39,10 +51,14 @@ export default function Workspace() {
     deleteDocument.mutate({ id: target.id }, {
       onSuccess: () => {
         qc.removeQueries({ queryKey: getGetDocumentQueryKey(target.id) });
+        qc.removeQueries({ queryKey: getListDocumentMessagesQueryKey(target.id) });
         qc.invalidateQueries({ queryKey: getListDocumentsQueryKey() });
-        if (selectedId === target.id) setSelectedId(null);
+        if (selectedId === target.id) {
+          setSelectedId(null);
+          setCitationJump(null);
+        }
         setPendingDelete(null);
-        toast({ title: "Contract removed", description: `"${target.title}" and its pages were deleted.` });
+        toast({ title: "Contract removed", description: `"${target.title}" and its pages and Q&A history were deleted.` });
       },
       onError: (err) => {
         const msg = (err as { data?: { error?: string } })?.data?.error ?? "Delete failed. Please try again.";
@@ -53,7 +69,7 @@ export default function Workspace() {
 
   return (
     <div className="flex min-h-[100dvh] flex-col md:flex-row">
-      <aside className="flex w-full shrink-0 flex-col bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-[100dvh] md:w-[340px]">
+      <aside className="flex w-full shrink-0 flex-col bg-sidebar text-sidebar-foreground md:sticky md:top-0 md:h-[100dvh] md:w-[320px]">
         <div className="flex items-center gap-2.5 px-5 pb-4 pt-5">
           <div className="flex h-8 w-8 items-center justify-center rounded-sm bg-sidebar-primary text-sidebar-primary-foreground">
             <Scale className="h-4 w-4" />
@@ -64,7 +80,7 @@ export default function Workspace() {
           </div>
         </div>
 
-        <div className="px-4"><UploadPanel onUploaded={(d) => setSelectedId(d.id)} /></div>
+        <div className="px-4"><UploadPanel onUploaded={(d) => selectDocument(d.id)} /></div>
 
         <div className="mt-5 grid grid-cols-2 border-y border-sidebar-border">
           <div className="border-r border-sidebar-border px-5 py-3">
@@ -95,7 +111,7 @@ export default function Workspace() {
                 <li key={d.id} className="rise" style={{ animationDelay: `${i * 40}ms` }}>
                   <button
                     data-testid={`card-document-${d.id}`}
-                    onClick={() => setSelectedId(d.id)}
+                    onClick={() => selectDocument(d.id)}
                     className={cn("group relative w-full rounded px-3 py-2.5 text-left transition-colors",
                       selectedId === d.id ? "bg-sidebar-accent" : "hover:bg-sidebar-accent/50")}
                   >
@@ -119,31 +135,39 @@ export default function Workspace() {
         </div>
 
         <p className="border-t border-sidebar-border px-5 py-3 text-[11px] leading-relaxed text-sidebar-foreground/45">
-          Educational prototype for fictional contracts — not legal advice. AI question answering arrives in Phase 3.
+          Educational prototype for fictional contracts — not legal advice. Citation checks confirm text presence, not legal accuracy.
         </p>
       </aside>
 
-      <main className="min-w-0 flex-1">
-        {selectedId ? (
-          <DocumentViewer
-            key={selectedId}
-            id={selectedId}
-            onDelete={() => {
-              const d = docs.find((x) => x.id === selectedId);
-              if (d) setPendingDelete(d);
-            }}
-          />
+      <main className="flex min-w-0 flex-1 flex-col xl:flex-row">
+        {selectedId && selectedDoc ? (
+          <>
+            <DocumentViewer
+              key={`viewer-${selectedId}`}
+              id={selectedId}
+              citationJump={citationJump}
+              onDelete={() => setPendingDelete(selectedDoc)}
+            />
+            <QaPanel
+              key={`qa-${selectedId}`}
+              documentId={selectedId}
+              documentTitle={selectedDoc.title}
+              onSelectCitation={(pageNumber, quote) =>
+                setCitationJump({ pageNumber, quote, nonce: Date.now() })
+              }
+            />
+          </>
         ) : (
-          <div className="flex min-h-[60vh] h-full items-center justify-center p-8">
+          <div className="flex min-h-[60vh] h-full flex-1 items-center justify-center p-8">
             <div className="rise max-w-md text-center">
               <BookOpen className="mx-auto h-8 w-8 text-accent" strokeWidth={1.5} />
               <h2 className="mt-4 font-display text-4xl leading-tight">
-                {docs.length ? "Select a contract to read" : "An empty reading desk"}
+                {docs.length ? "Select a contract to analyze" : "An empty reading desk"}
               </h2>
               <p className="mt-3 text-muted-foreground">
                 {docs.length
-                  ? "Every page is shown exactly as extracted, numbered as in the original. Search within a contract to find a clause."
-                  : "File a text-based PDF on the left. LexPilot extracts each page so you can read and search it clause by clause."}
+                  ? "Inspect every extracted page alongside grounded Q&A with clickable, text-verified citations."
+                  : "File a text-based PDF on the left. LexPilot extracts each page so you can read, search, and ask grounded questions."}
               </p>
               <div className="mx-auto mt-6 h-px w-24 bg-accent/40" />
             </div>

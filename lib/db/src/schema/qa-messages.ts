@@ -25,9 +25,28 @@ export interface CitationRecord {
 }
 
 /**
+ * Developer diagnostics captured per Q&A turn so token usage, latency,
+ * citation verification counts, and billing transparency are always inspectable.
+ */
+export interface QaDiagnostics {
+  modelUsed: string;
+  inputTokens: number | null;
+  outputTokens: number | null;
+  totalTokens: number | null;
+  estimatedContextTokens: number;
+  latencyMs: number;
+  verifiedCitationCount: number;
+  unverifiedCitationCount: number;
+  hasUnsupportedAnswer: boolean;
+  estimatedCostUsd: number | null;
+  costNote: string;
+}
+
+/**
  * Stores every natural-language question asked about a contract, the AI's
  * grounded answer, whether the contract contained enough information to answer,
- * the verified citations, and which OpenAI model produced the response.
+ * the verified citations, which OpenAI model produced the response, and
+ * developer diagnostics.
  */
 export const qaMessagesTable = pgTable(
   "qa_messages",
@@ -41,6 +60,7 @@ export const qaMessagesTable = pgTable(
     answerFound: boolean("answer_found").notNull().default(true),
     citations: jsonb("citations").$type<CitationRecord[]>().notNull().default([]),
     modelUsed: text("model_used").notNull(),
+    diagnostics: jsonb("diagnostics").$type<QaDiagnostics | null>(),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
   },
   (table) => [

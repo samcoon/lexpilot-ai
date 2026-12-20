@@ -79,3 +79,105 @@ export const DeleteDocumentResponse = zod.object({
 })
 
 
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export const ListDocumentMessagesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ListDocumentMessagesResponse = zod.object({
+  "documentId": zod.int(),
+  "messages": zod.array(zod.object({
+  "id": zod.int(),
+  "documentId": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string(),
+  "answerFound": zod.boolean(),
+  "citations": zod.array(zod.object({
+  "quote": zod.string(),
+  "pageNumber": zod.int().nullable(),
+  "verified": zod.boolean(),
+  "verificationNote": zod.string().optional()
+})),
+  "modelUsed": zod.string(),
+  "diagnostics": zod.union([zod.object({
+  "modelUsed": zod.string(),
+  "inputTokens": zod.int().nullable(),
+  "outputTokens": zod.int().nullable(),
+  "totalTokens": zod.int().nullable(),
+  "estimatedContextTokens": zod.int(),
+  "latencyMs": zod.int(),
+  "verifiedCitationCount": zod.int(),
+  "unverifiedCitationCount": zod.int(),
+  "hasUnsupportedAnswer": zod.boolean(),
+  "estimatedCostUsd": zod.number().nullable(),
+  "costNote": zod.string()
+}),zod.null()]).optional(),
+  "createdAt": zod.coerce.date()
+}))
+})
+
+
+/**
+ * @summary Clear Q&A conversation history for a single document
+ */
+export const ClearDocumentMessagesParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const ClearDocumentMessagesResponse = zod.object({
+  "cleared": zod.boolean(),
+  "documentId": zod.int(),
+  "deletedCount": zod.int()
+})
+
+
+/**
+ * Sends page-labeled document text and contract-scoped follow-up history to OpenAI, verifies citations against stored pages, saves the turn in qa_messages, and returns the answer with diagnostics.
+ * @summary Ask a grounded natural-language question about a contract
+ */
+export const AskDocumentQuestionParams = zod.object({
+  "id": zod.coerce.number().int()
+})
+
+export const askDocumentQuestionBodyQuestionMin = 1;
+export const askDocumentQuestionBodyQuestionMax = 2000;
+
+
+
+export const AskDocumentQuestionBody = zod.object({
+  "question": zod.string().min(askDocumentQuestionBodyQuestionMin).max(askDocumentQuestionBodyQuestionMax)
+})
+
+export const AskDocumentQuestionResponse = zod.object({
+  "id": zod.int(),
+  "documentId": zod.int(),
+  "question": zod.string(),
+  "answer": zod.string(),
+  "answerFound": zod.boolean(),
+  "citations": zod.array(zod.object({
+  "quote": zod.string(),
+  "pageNumber": zod.int().nullable(),
+  "verified": zod.boolean(),
+  "verificationNote": zod.string().optional()
+})),
+  "modelUsed": zod.string(),
+  "diagnostics": zod.union([zod.object({
+  "modelUsed": zod.string(),
+  "inputTokens": zod.int().nullable(),
+  "outputTokens": zod.int().nullable(),
+  "totalTokens": zod.int().nullable(),
+  "estimatedContextTokens": zod.int(),
+  "latencyMs": zod.int(),
+  "verifiedCitationCount": zod.int(),
+  "unverifiedCitationCount": zod.int(),
+  "hasUnsupportedAnswer": zod.boolean(),
+  "estimatedCostUsd": zod.number().nullable(),
+  "costNote": zod.string()
+}),zod.null()]).optional(),
+  "createdAt": zod.coerce.date()
+})
+
+

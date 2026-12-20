@@ -25,15 +25,19 @@ import type {
 } from '@tanstack/react-query';
 
 import type {
+  ClearMessagesResult,
   DocumentDeleteResult,
   DocumentDetail,
   DocumentListResult,
   ErrorResponse,
-  HealthStatus
+  HealthStatus,
+  QaMessageItem,
+  QaMessageListResult,
+  QuestionInput
 } from './api.schemas';
 
 import { customFetch } from '../custom-fetch';
-import type { ErrorType } from '../custom-fetch';
+import type { ErrorType , BodyType } from '../custom-fetch';
 
 type AwaitedInput<T> = PromiseLike<T> | T;
 
@@ -42,6 +46,26 @@ type AwaitedInput<T> = PromiseLike<T> | T;
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
 
+
+const getHeaders = (...sources: (RequestInit['headers'] | Record<string, string | number | boolean | bigint | readonly string[] | undefined>)[]) => {
+  const seen = new Set<string>();
+  const layers: [string, string | readonly string[]][][] = [];
+  for (const source of sources.reverse()) {
+    if (!source) continue;
+    const entries = source instanceof Headers
+      ? source.entries()
+      : Symbol.iterator in source
+        ? Array.from(source as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string])
+        : Object.entries<string | number | boolean | bigint | readonly string[] | undefined>(source);
+    const layer: [string, string | readonly string[]][] = [];
+    for (const [name, value] of entries) {
+      if (value !== undefined && !seen.has(name.toLowerCase())) layer.push([name, typeof value === 'object' ? value : String(value)]);
+    }
+    for (const [name] of layer) seen.add(name.toLowerCase());
+    layers.push(layer);
+  }
+  return Object.fromEntries(layers.reverse().flat()) as Extract<RequestInit['headers'], Record<string, unknown>>;
+};
 
 
 const withQueryKey = <T extends object, K>(query: T, queryKey: K): T & { queryKey: K } => {
@@ -475,5 +499,268 @@ export const useDeleteDocument = <TError = ErrorType<ErrorResponse>,
         TContext
       > => {
       return useMutation(getDeleteDocumentMutationOptions(options), queryClient);
+    }
+
+export const getListDocumentMessagesUrl = (id: number,) => {
+
+
+
+
+  return `/api/documents/${id}/messages`
+}
+
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export const listDocumentMessages = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<QaMessageListResult> => {
+
+  return customFetch<QaMessageListResult>(getListDocumentMessagesUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListDocumentMessagesQueryKey = (id: number,) => {
+    return [
+    `/api/documents/${id}/messages`
+    ] as const;
+    }
+
+
+export const getListDocumentMessagesQueryOptions = <TData = Awaited<ReturnType<typeof listDocumentMessages>>, TError = ErrorType<ErrorResponse>>(id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListDocumentMessagesQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listDocumentMessages>>> = ({ signal }) => listDocumentMessages(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListDocumentMessagesQueryResult = NonNullable<Awaited<ReturnType<typeof listDocumentMessages>>>
+export type ListDocumentMessagesQueryError = ErrorType<ErrorResponse>
+
+
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export function useListDocumentMessages<TData = Awaited<ReturnType<typeof listDocumentMessages>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDocumentMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listDocumentMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export function useListDocumentMessages<TData = Awaited<ReturnType<typeof listDocumentMessages>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listDocumentMessages>>,
+          TError,
+          Awaited<ReturnType<typeof listDocumentMessages>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export function useListDocumentMessages<TData = Awaited<ReturnType<typeof listDocumentMessages>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * Returns all saved Q&A exchanges for the selected contract in chronological order.
+ * @summary List Q&A conversation history for a single document
+ */
+export function useListDocumentMessages<TData = Awaited<ReturnType<typeof listDocumentMessages>>, TError = ErrorType<ErrorResponse>>(
+ id: number, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listDocumentMessages>>, TError, TData>>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListDocumentMessagesQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export const getClearDocumentMessagesUrl = (id: number,) => {
+
+
+
+
+  return `/api/documents/${id}/messages`
+}
+
+/**
+ * @summary Clear Q&A conversation history for a single document
+ */
+export const clearDocumentMessages = async (id: number, options?: Parameters<typeof customFetch>[1]): Promise<ClearMessagesResult> => {
+
+  return customFetch<ClearMessagesResult>(getClearDocumentMessagesUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearDocumentMessagesMutationKey = () => ['clearDocumentMessages'] as const;
+
+export const getClearDocumentMessagesMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearDocumentMessages>>, TError,ClearDocumentMessagesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearDocumentMessages>>, TError,ClearDocumentMessagesMutationVariables, TContext> => {
+
+const mutationKey = getClearDocumentMessagesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearDocumentMessages>>, ClearDocumentMessagesMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  clearDocumentMessages(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearDocumentMessagesMutationResult = NonNullable<Awaited<ReturnType<typeof clearDocumentMessages>>>
+
+    export type ClearDocumentMessagesMutationError = ErrorType<ErrorResponse>
+    export type ClearDocumentMessagesMutationVariables = {id: number}
+
+    /** @summary Clear Q&A conversation history for a single document */
+export const useClearDocumentMessages = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearDocumentMessages>>, TError,ClearDocumentMessagesMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearDocumentMessages>>,
+        TError,
+        ClearDocumentMessagesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClearDocumentMessagesMutationOptions(options), queryClient);
+    }
+
+export const getAskDocumentQuestionUrl = (id: number,) => {
+
+
+
+
+  return `/api/documents/${id}/ask`
+}
+
+/**
+ * Sends page-labeled document text and contract-scoped follow-up history to OpenAI, verifies citations against stored pages, saves the turn in qa_messages, and returns the answer with diagnostics.
+ * @summary Ask a grounded natural-language question about a contract
+ */
+export const askDocumentQuestion = async (id: number,
+    questionInput: QuestionInput, options?: Parameters<typeof customFetch>[1]): Promise<QaMessageItem> => {
+
+  return customFetch<QaMessageItem>(getAskDocumentQuestionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: getHeaders({ 'Content-Type': 'application/json' }, options?.headers),
+    body: JSON.stringify(questionInput)
+  }
+);}
+
+
+
+
+
+export const getAskDocumentQuestionMutationKey = () => ['askDocumentQuestion'] as const;
+
+export const getAskDocumentQuestionMutationOptions = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askDocumentQuestion>>, TError,AskDocumentQuestionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+): UseMutationOptions<Awaited<ReturnType<typeof askDocumentQuestion>>, TError,AskDocumentQuestionMutationVariables, TContext> => {
+
+const mutationKey = getAskDocumentQuestionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askDocumentQuestion>>, AskDocumentQuestionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  askDocumentQuestion(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskDocumentQuestionMutationResult = NonNullable<Awaited<ReturnType<typeof askDocumentQuestion>>>
+    export type AskDocumentQuestionMutationBody = BodyType<QuestionInput>
+    export type AskDocumentQuestionMutationError = ErrorType<ErrorResponse>
+    export type AskDocumentQuestionMutationVariables = {id: number;data: BodyType<QuestionInput>}
+
+    /**
+ * Sends page-labeled document text and contract-scoped follow-up history to OpenAI, verifies citations against stored pages, saves the turn in qa_messages, and returns the answer with diagnostics.
+ * @summary Ask a grounded natural-language question about a contract
+ */
+export const useAskDocumentQuestion = <TError = ErrorType<ErrorResponse>,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askDocumentQuestion>>, TError,AskDocumentQuestionMutationVariables, TContext>, request?: SecondParameter<typeof customFetch>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askDocumentQuestion>>,
+        TError,
+        AskDocumentQuestionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskDocumentQuestionMutationOptions(options), queryClient);
     }
 

@@ -6,6 +6,8 @@
  * OpenAPI spec version: 0.1.0
  */
 
+export * from './citationItem';
+export * from './clearMessagesResult';
 export * from './documentDeleteResult';
 export * from './documentDetail';
 export * from './documentListResult';
@@ -13,3 +15,7 @@ export * from './documentPageItem';
 export * from './documentSummary';
 export * from './errorResponse';
 export * from './healthStatus';
+export * from './qaDiagnosticsItem';
+export * from './qaMessageItem';
+export * from './qaMessageListResult';
+export * from './questionInput';
